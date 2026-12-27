@@ -20,7 +20,7 @@ function Header({dark,setDark,path,user,setUser}){
   <nav>{[['explore','Explore'],['templates','Templates'],['community','Community']].map(([p,l])=><a key={p} href={'#/'+p} className={path===p?'on':''}>{l}</a>)}</nav>
   <div className="row"><button className="pill" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?'☾':'☀'}</button>
   <button className="pill" onClick={()=>go('/explore')} aria-label="Search">⌕</button>
-  {user?<button className="btn" onClick={()=>setUser(null)}>Sign out</button>:<><a href="#/signin">Sign in</a><a className="btn" href="#/signin">Join TosDer ↗</a></>}</div>
+  {user?<button className="btn" title="Sign out" onClick={()=>setUser(null)}>{user.split(' ')[0]} · Sign out</button>:<><a href="#/signin">Sign in</a><a className="btn" href="#/signin">Join TosDer ↗</a></>}</div>
  </header>}
 
 function Search({init={}}){
@@ -34,13 +34,15 @@ function Search({init={}}){
   <button className="btn">Search →</button></div></form>}
 
 function Atlas(){
- const[sel,set]=useState(null);const p=provinces.find(x=>x.name===sel);
- return <div className="atlas"><svg viewBox={`-5 -5 610 ${map.h+10}`}>
+ const[sel,set]=useState(null);const p=provinces.find(x=>x.name===sel),at=map.p.find(m=>(mapNames[m.n]||m.n)===sel);
+ const pos=at&&{left:(at.x+5)/610*100+'%',top:(at.y+5)/(map.h+10)*100+'%'};
+ return <div className="atlas"><div className="stage"><svg viewBox={`-5 -5 610 ${map.h+10}`}>
   {map.p.map(m=>{const n=mapNames[m.n]||m.n;return <g key={m.n} onClick={()=>set(n)} className={sel===n?'on':''} tabIndex="0" onKeyDown={e=>e.key==='Enter'&&set(n)}><path d={m.d}/><text x={m.x} y={m.y}>{n}</text></g>})}</svg>
+  {p&&<div className={'card pop'+(at.x>330?' flip':'')+(at.y>map.h/2?' low':'')} style={pos}><button className="x" aria-label="Close" onClick={()=>set(null)}>×</button><div className="ph" style={photo(p.name)}/>
+   <h3>{p.name}</h3><p>{p.cat} · {count(p.name)} templates · {store('places',[]).filter(x=>x.province===p.name).length} places</p>
+   <a className="btn" href={'#/explore?p='+p.name}>Explore ↗</a> <a href={'#/templates?p='+p.name}>Browse</a></div>}</div>
   <small>Click a province on the map to see its details.</small>
-  {p&&<div className="card pop"><button className="x" onClick={()=>set(null)}>×</button><div className="ph" style={photo(p.name)}/>
-   <h3>{p.name}</h3><p>{p.cat} · {count(p.name)} templates</p>
-   <a className="btn" href={'#/explore?p='+p.name}>Explore ↗</a> <a href="#/templates">Browse</a></div>}</div>}
+  </div>}
 
 const Tiles=({list})=><div className="bento">{list.map((p,i)=><a key={p.name} href={'#/templates?p='+p.name} className="tile" style={photo(p.name)}><em>{p.cat}</em><h3>{p.name}</h3><small>{count(p.name)} templates</small><b>↗</b></a>)}</div>;
 const Head=({k,t,children})=><div className="head"><small>● {k}</small><h2>{t}</h2>{children&&<p>{children}</p>}</div>;
@@ -64,7 +66,7 @@ function Explore({q}){
  const t=(q.get('q')||'').toLowerCase(),p=q.get('p'),c=q.get('c');
  const list=provinces.filter(x=>x.name.toLowerCase().includes(t)&&(!p||x.name===p)&&(!c||x.cat===c));
  return <section className="wrap page"><Head k="THE ATLAS" t="START WITH A PROVINCE."/><Search key={q+''} init={Object.fromEntries(q)}/>
-  <p><b>{list.length}</b> destinations</p>{list.length?<Tiles list={list}/>:<p>No match. <a href="#/explore">Clear filters</a></p>}</section>}
+  <p><b>{list.length}</b> destinations · <a href="#/add">+ Add a place</a></p><Places list={store('places',[]).filter(x=>x.name.toLowerCase().includes(t)&&(!p||x.province===p)&&(!c||x.cat===c))}/>{list.length?<Tiles list={list}/>:<p>No match. <a href="#/explore">Clear filters</a></p>}</section>}
 
 function Templates({q,extra}){
  const p=q.get('p'),d=+q.get('d');
@@ -99,8 +101,29 @@ function Community({extra}){
   <div className="card pass"><small>BY THE NUMBERS</small><h2>{all.length} routes · {all.reduce((s,t)=>s+t.uses,0)} uses</h2></div>
   <table><thead><tr><th>#</th><th>Route</th><th>Province</th><th>Uses</th></tr></thead><tbody>{all.map((t,i)=><tr key={t.id} onClick={()=>go('/t/'+t.id)}><td>{i+1}</td><td>{t.title}</td><td>{t.province}</td><td>{t.uses}</td></tr>)}</tbody></table></section>}
 
-function SignIn({setUser}){const[e,set]=useState('');return <section className="split"><div className="art"><Logo/><h2>REAL ROUTES FROM <span>PEOPLE WHO WENT.</span></h2><p>Find a plan, copy it into your trip, and share what worked.</p></div>
- <form className="card login" onSubmit={v=>{v.preventDefault();setUser(e);go('/')}}><h3>Sign in to TosDer</h3><p>Demo sign-in: no password, nothing is sent.</p><input type="email" required placeholder="Enter your email address" value={e} onChange={v=>set(v.target.value)}/><button className="btn dark">Continue</button></form></section>}
+const CLIENT_ID=import.meta.env.VITE_GOOGLE_CLIENT_ID;
+function GoogleButton({onUser}){
+ const el=useRef();
+ useEffect(()=>{if(!CLIENT_ID)return;
+  const start=()=>{google.accounts.id.initialize({client_id:CLIENT_ID,callback:r=>{
+    const b=atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'));
+    onUser(JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))).name)}});
+   google.accounts.id.renderButton(el.current,{theme:'outline',size:'large',width:300,text:'continue_with'})};
+  if(window.google?.accounts)return start();
+  const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=start;document.head.appendChild(sc);
+  return()=>{sc.onload=null}},[]);
+ return CLIENT_ID?<div ref={el}/>:<small>Google sign-in appears once VITE_GOOGLE_CLIENT_ID is set.</small>}
+function SignIn({setUser}){const done=n=>{setUser(n);go('/')};return <section className="split"><div className="art"><Logo/><h2>REAL ROUTES FROM <span>PEOPLE WHO WENT.</span></h2><p>Find a plan, copy it into your trip, and share what worked.</p></div>
+ <div className="card login"><h3>Sign in to TosDer</h3><p>Pick up where you left off.</p><GoogleButton onUser={done}/></div></section>}
+
+function AddPlace(){
+ const[places,set]=useStored('places',[]);
+ return <section className="wrap page"><Head k="PLAN" t="ADD A PLACE."/>
+  <form className="card login" onSubmit={e=>{e.preventDefault();set([...places,{...Object.fromEntries(new FormData(e.target)),id:Date.now()}]);e.target.reset()}}>
+   <input name="name" required placeholder="Place name"/><select name="province">{provinces.map(p=><option key={p.name}>{p.name}</option>)}</select><select name="cat">{cats.map(c=><option key={c}>{c}</option>)}</select>
+   <input name="image" type="url" placeholder="Photo link (optional)"/><textarea name="note" rows="3" placeholder="Description"/><button className="btn dark">Add place</button></form>
+  <Places list={places} remove={id=>set(places.filter(x=>x.id!==id))}/></section>}
+const Places=({list,remove})=><div className="three places">{list.map(x=><div key={x.id} className="card">{x.image&&<img src={x.image} alt={x.name}/>}<h3>{x.name}</h3><small>{x.province} · {x.cat}</small><p>{x.note}</p>{remove&&<button className="pill" onClick={()=>remove(x.id)}>Delete</button>}</div>)}</div>;
 
 function Create({add}){return <section className="wrap page"><Head k="PLAN" t="CREATE A TEMPLATE."/><form className="card login" onSubmit={e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),id='u'+Date.now();add({id,title:f.title,province:f.province,days:+f.days,by:'You',uses:0,stops:f.stops.split('\n').filter(Boolean).map(n=>({name:n,time:'Any time',type:'Stop',place:f.province,price:0,note:''}))});go('/t/'+id)}}>
  <input name="title" required placeholder="Route title"/><select name="province">{provinces.map(p=><option key={p.name}>{p.name}</option>)}</select><input name="days" type="number" min="1" defaultValue="1"/><textarea name="stops" required rows="5" placeholder="One stop per line"/><button className="btn dark">Publish</button></form></section>}
@@ -117,7 +140,7 @@ function App(){
  useEffect(()=>{document.body.dataset.theme=dark?'dark':'light'},[dark]);
  const[path,qs]=hash.slice(2).split('?'),q=new URLSearchParams(qs),[page,id]=path.split('/');
  return <><Header {...{dark,setDark,user,setUser}} path={page}/><main>
-  {loading?<Skeleton/>:page==='explore'?<Explore q={q}/>:page==='templates'?<Templates q={q} extra={extra}/>:page==='t'?<Detail key={id} t={[...templates,...extra].find(t=>t.id===id)} {...{saved,setSaved,trips,setTrips}}/>:page==='community'?<Community extra={extra}/>:page==='signin'?<SignIn setUser={setUser}/>:page==='create'?<Create add={t=>setExtra([...extra,t])}/>:page==='trips'?<Trips {...{trips,saved,extra}}/>:<Home/>}</main>
-  <footer><div className="scene">{['Phnom Penh','Kep','Siem Reap','Kratie','Mondulkiri'].map(n=><a key={n} style={photo(n)} href={'#/explore?p='+n}><span>📍 {n}</span></a>)}</div><div className="stat"><strong>25</strong> Provinces of Cambodia</div><div className="row"><Logo/><a href="#/explore">Destinations</a><a href="#/templates">Travel templates</a><a href="#/community">Community</a><a href="#/trips">My trips</a><a href="#/create">Create a template</a></div><p className="km">ស្វែងរកកម្ពុជា · Discover Cambodia. Travel together.</p></footer>
+  <div key={hash} className="enter">{loading?<Skeleton/>:page==='explore'?<Explore q={q}/>:page==='templates'?<Templates q={q} extra={extra}/>:page==='t'?<Detail key={id} t={[...templates,...extra].find(t=>t.id===id)} {...{saved,setSaved,trips,setTrips}}/>:page==='community'?<Community extra={extra}/>:page==='signin'?<SignIn setUser={setUser}/>:page==='create'?<Create add={t=>setExtra([...extra,t])}/>:page==='add'?<AddPlace/>:page==='trips'?<Trips {...{trips,saved,extra}}/>:<Home/>}</div></main>
+  <footer><div className="scene">{['Phnom Penh','Kep','Siem Reap','Kratie','Mondulkiri'].map(n=><a key={n} style={photo(n)} href={'#/explore?p='+n}><span>📍 {n}</span></a>)}</div><div className="stat"><strong>25</strong> Provinces of Cambodia</div><div className="row"><Logo/><a href="#/explore">Destinations</a><a href="#/templates">Travel templates</a><a href="#/community">Community</a><a href="#/trips">My trips</a><a href="#/create">Create a template</a><a href="#/add">Add a place</a></div><p className="km">ស្វែងរកកម្ពុជា · Discover Cambodia. Travel together.</p></footer>
   <button className="up btn" onClick={()=>scrollTo({top:0,behavior:'smooth'})} aria-label="Back to top">↑</button></>}
 createRoot(document.getElementById('root')).render(<App/>);
