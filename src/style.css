@@ -89,3 +89,24 @@ footer{--f:#1b3624;background:var(--f);color:#eef6e9}[data-theme=dark] footer{--
 @media(max-width:800px){.chero{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.bar{display:none}.podium{gap:8px}.shot,.p1 .shot{width:72px;height:72px}.place h3{font-size:13px}}
 [data-theme=light] .scene img{-webkit-mask-image:radial-gradient(ellipse 7% 13% at 16% 13%,#000 70%,#0000),radial-gradient(ellipse 7% 13% at 63% 17%,#000 70%,#0000),radial-gradient(ellipse 7% 13% at 88.5% 23%,#000 70%,#0000),linear-gradient(#0000,#0006 12%,#000 34%);mask-image:radial-gradient(ellipse 7% 13% at 16% 13%,#000 70%,#0000),radial-gradient(ellipse 7% 13% at 63% 17%,#000 70%,#0000),radial-gradient(ellipse 7% 13% at 88.5% 23%,#000 70%,#0000),linear-gradient(#0000,#0006 12%,#000 34%)}
 [data-theme=light] .scene{margin-top:-20px}
+
+/* accounts, photo galleries, trips */
+.me{display:flex;align-items:center;gap:7px;font-weight:600}.me img,.me i{width:28px;height:28px;border-radius:50%;background:var(--forest);color:var(--lime);display:grid;place-items:center;font-style:normal}
+.demo{display:grid;gap:10px}.demo small{opacity:.65}
+.wide{max-width:1160px}
+.card.stop{padding:8px;border-radius:22px;min-width:0}.stop .info{padding:4px 10px 8px}.stop h3{display:flex;align-items:center;gap:8px;font-size:19px;margin:10px 0 4px}.stop h3 i{width:26px;height:26px;flex:none;border-radius:50%;background:var(--lime);color:#14251a;display:grid;place-items:center;font:700 12px Inter}.stop p{margin:6px 0 10px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.detail li .tags .price{background:var(--lime);color:#14251a;font-weight:600}.maplink{font-weight:600;color:#5d8f12}[data-theme=dark] .maplink{color:var(--lime)}
+.shotbox{position:relative;height:200px;border-radius:16px;overflow:hidden;background-size:cover;background-position:center}.shotbox img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
+.places .shotbox{height:150px}.places .stop img{border-radius:0}.places .thumbs img{border-radius:8px}
+.arrow{position:absolute;top:50%;translate:0 -50%;width:32px;height:32px;border:0;border-radius:50%;background:#0e2116b3;color:#fff;font-size:20px;line-height:1;cursor:pointer}.prev{left:8px}.next{right:8px}
+.counter{position:absolute;right:10px;bottom:8px;background:#0e2116b3;color:#fff;border-radius:20px;padding:0 9px;font:600 11px/20px Inter}
+.thumbs{display:flex;gap:6px;overflow-x:auto;align-items:center;padding:8px 2px 2px;scrollbar-width:thin}.thumbs button{flex:none;width:52px;height:40px;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:none;cursor:pointer}.thumbs button[aria-current=true]{border-color:var(--lime)}.thumbs img{width:100%;height:100%;object-fit:cover}
+.upload{flex:none;white-space:nowrap;cursor:pointer;font-size:12px;position:relative}.upload input{position:absolute;opacity:0;width:1px;height:1px}.upload:focus-within{outline:2px solid var(--lime)}.form label.upload{display:inline-block;width:auto}.form .grow{flex:1;min-width:150px;width:auto}
+.thumbs .del{position:relative}.del span{position:absolute;top:1px;right:1px;width:16px;height:16px;border-radius:50%;background:#0e2116;color:#fff;line-height:15px}
+.warn{color:#c0392b;font-weight:600;margin:0 0 10px}[data-theme=dark] .warn{color:#ff9d8f}
+.lightbox{position:fixed;inset:0;z-index:3000;background:#000d;display:grid;place-items:center;padding:20px}.lightbox figure{position:relative;margin:0;max-width:960px;color:#fff;text-align:center}.lightbox figure>img{max-width:100%;max-height:78vh;border-radius:14px}.lightbox figcaption{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px}.lightbox .pill{background:#fff;color:#14251a}
+.hint{font-size:12px;opacity:.75;text-align:center}
+.trips{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}.trip{padding:8px;border-radius:24px;display:flex;flex-direction:column;gap:8px}.trip .cover{height:160px}.trip .line{margin:4px 8px}.trip .more{margin:0 8px;opacity:.65}.trip .sum{margin-top:auto}
+.gate{text-align:center;padding:30px}
+@media(max-width:1000px){.detail{grid-template-columns:1fr 1fr}.detail .pass{position:static;grid-column:1/-1}}
+@media(max-width:800px){.detail{grid-template-columns:1fr}}

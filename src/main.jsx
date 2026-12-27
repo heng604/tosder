@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -6,10 +6,17 @@ import './style.css';
 import map from './map.json';
 import {loadPhotos,landmarks} from './photos';
 import {provinces,cats,mapNames,templates,total} from './data';
+import {Gallery,FileButton,shrink} from './gallery';
 
 const store=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 function useStored(k,d){const[v,set]=useState(()=>store(k,d));useEffect(()=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},[k,v]);return[v,set]}
 const go=p=>{location.hash=p};
+// false when browser storage is full
+const fits=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const blankData={trips:[],saved:[],places:[],photos:{}};
+const Account=createContext({});
+const images=x=>x.images||(x.image?[x.image]:[]);
+const days=n=>n+(n>1?' days':' day');
 const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
 // Put photos in public/photos, e.g. public/photos/siem-reap.jpg
 let pics=store('pics',{});
@@ -17,12 +24,12 @@ const photo=n=>({backgroundImage:`linear-gradient(#0000 35%,#06170ecc),url(/phot
 const count=n=>templates.filter(t=>t.province===n).length;
 const Logo=()=><a className="logo" href="#/"><i>T</i>tosder.</a>;
 
-function Header({dark,setDark,path,user,setUser}){
+function Header({dark,setDark,path,user,signOut}){
  return <header className="nav"><Logo/>
   <nav>{[['explore','Explore'],['templates','Templates'],['community','Community']].map(([p,l])=><a key={p} href={'#/'+p} className={path===p?'on':''}>{l}</a>)}</nav>
   <div className="row"><button className="pill" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?'☾':'☀'}</button>
   <button className="pill" onClick={()=>go('/explore')} aria-label="Search">⌕</button>
-  {user?<button className="btn" title="Sign out" onClick={()=>setUser(null)}>{user.split(' ')[0]} · Sign out</button>:<><a href="#/signin">Sign in</a><a className="btn" href="#/signin">Join TosDer ↗</a></>}</div>
+  {user?<><a className="me" href="#/trips">{user.picture?<img src={user.picture} alt="" referrerPolicy="no-referrer"/>:<i>{user.name[0].toUpperCase()}</i>}My trips</a><button className="pill" onClick={signOut}>Sign out</button></>:<><a href="#/signin">Sign in</a><a className="btn" href="#/signin">Join TosDer ↗</a></>}</div>
  </header>}
 
 const Icon=({d})=><svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={d}/></svg>;
@@ -110,14 +117,18 @@ function RouteMap({stops,active}){
   <div className="maphead"><div><b>Route map</b><small>{n} of {stops.length} stops plotted</small></div><button className="pill" onClick={()=>setFull(!full)}>{full?'× Close':'⛶ Full map'}</button></div>
   <div className="canvas" ref={el}/><p className="now"><i>{active+1}</i>{stops[active]?.name}</p></div>}
 
-function Detail({t,saved,setSaved,setTrips,trips}){
- const[a,setA]=useState(0);if(!t)return <section className="wrap page"><h2>Route not found.</h2></section>;
- const has=saved.includes(t.id),used=trips.includes(t.id);
- return <section className="wrap page"><Head k={t.province} t={t.title}/><div className="detail"><ol>{t.stops.map((s,i)=><li key={i} className={'card '+(a===i?'on':'')} onClick={()=>setA(i)}><small>{s.time} · {s.type} · {s.price?'$'+s.price:'Free'}</small><h3>{i+1}. {s.name}</h3><p>{s.place}. {s.note}</p>{s.lat&&<a target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lng}#map=16/${s.lat}/${s.lng}`}>Open map</a>}</li>)}</ol>
+function Detail({t}){
+ const[a,setA]=useState(0),[err,setErr]=useState('');const{user,mine,toggle,addPhotos,removePhoto}=useContext(Account);
+ if(!t)return <section className="wrap page"><h2>Route not found.</h2></section>;
+ const has=mine.saved.includes(t.id),used=mine.trips.includes(t.id);
+ const upload=async(key,files)=>{setErr('');try{const urls=await Promise.all(files.map(shrink));if(!addPhotos(key,urls))setErr('Browser storage is full. Remove some photos and try again.')}catch{setErr('That file could not be read as a photo.')}};
+ return <section className="wrap page wide"><Head k={t.province} t={t.title}/>{err&&<p className="card warn" role="alert">{err}</p>}<div className="detail"><ol>{t.stops.map((s,i)=>{const key=t.id+':'+i;return <li key={i} className={'card stop '+(a===i?'on':'')} onClick={()=>setA(i)}>
+   <Gallery title={s.name} term={s.q} own={mine.photos[key]} fallback={photo(t.province)} onRemove={n=>removePhoto(key,n)}>{user?<FileButton onFiles={f=>upload(key,f)}>+ Add photos</FileButton>:<a className="pill upload" href="#/signin">Sign in to add photos</a>}</Gallery>
+   <div className="info"><div className="tags"><small>{s.time}</small><small>{s.type}</small><small className="price">{s.price?'$'+s.price:'Free'}</small></div><h3><i>{i+1}</i>{s.name}</h3><p>{s.place}. {s.note}</p>{s.lat&&<a className="maplink" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lng}#map=16/${s.lat}/${s.lng}`}>Open map ↗</a>}</div></li>})}</ol>
   <RouteMap stops={t.stops} active={a}/>
-  <aside className="card pass"><small>ROUTE PASS · PER PERSON</small><strong>${total(t)}</strong><p>Estimated total budget</p><p>Duration: {t.days} days<br/>Activities: {t.stops.length}</p>
-  <button className="btn" onClick={()=>setTrips(used?trips:[...trips,t.id])}>{used?'✓ Added to My trips':'Use this template'}</button>
-  <button className="btn ghost" onClick={()=>setSaved(has?saved.filter(x=>x!==t.id):[...saved,t.id])}>{has?'★ Saved':'☆ Save'}</button></aside></div></section>}
+  <aside className="card pass"><small>ROUTE PASS · PER PERSON</small><strong>${total(t)}</strong><p>Estimated total budget</p><p>Duration: {days(t.days)}<br/>Activities: {t.stops.length}</p>
+  <button className="btn" onClick={()=>toggle('trips',t.id)}>{used?'✓ In My trips (remove)':'Use this template'}</button>
+  <button className="btn ghost" aria-pressed={has} onClick={()=>toggle('saved',t.id)}>{has?'★ Saved':'☆ Save'}</button>{!user&&<p className="hint">Sign in to keep trips in your own list.</p>}</aside></div></section>}
 
 function Community({extra}){
  const all=[...templates,...extra].sort((a,b)=>b.uses-a.uses),uses=all.reduce((a,t)=>a+t.uses,0),max=Math.max(1,all[0]?.uses||0);
@@ -137,37 +148,52 @@ function GoogleButton({onUser}){
  useEffect(()=>{if(!CLIENT_ID)return;
   const start=()=>{google.accounts.id.initialize({client_id:CLIENT_ID,callback:r=>{
     const b=atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'));
-    onUser(JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))).name)}});
+    const u=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));onUser({id:'google:'+u.sub,name:u.name||u.email,picture:u.picture})}});
    google.accounts.id.renderButton(el.current,{theme:'outline',size:'large',width:300,text:'continue_with'})};
   if(window.google?.accounts)return start();
   const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=start;document.head.appendChild(sc);
   return()=>{sc.onload=null}},[]);
- return CLIENT_ID?<div ref={el}/>:<small>Google sign-in appears once VITE_GOOGLE_CLIENT_ID is set.</small>}
-function SignIn({setUser}){const done=n=>{setUser(n);go('/')};return <section className="split"><div className="art"><Logo/><h2>REAL ROUTES FROM <span>PEOPLE WHO WENT.</span></h2><p>Find a plan, copy it into your trip, and share what worked.</p></div>
- <div className="card login"><h3>Sign in to TosDer</h3><p>Pick up where you left off.</p><GoogleButton onUser={done}/></div></section>}
+ return CLIENT_ID?<div ref={el}/>:<DemoSignIn onUser={onUser}/>}
+// Used only until VITE_GOOGLE_CLIENT_ID is set. It does not check who the person is.
+function DemoSignIn({onUser}){
+ const[name,setName]=useState(''),[email,setEmail]=useState('');
+ return <form className="demo" onSubmit={e=>{e.preventDefault();const m=email.trim().toLowerCase();if(name.trim()&&m)onUser({id:'demo:'+m,name:name.trim()})}}>
+  <input required aria-label="Name" placeholder="Your name" value={name} onChange={e=>setName(e.target.value)}/><input required type="email" aria-label="Email" placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)}/>
+  <button className="btn">Continue</button><small>Demo sign-in: no password. Set VITE_GOOGLE_CLIENT_ID to use Google accounts.</small></form>}
+function SignIn({signIn}){return <section className="split"><div className="art"><Logo/><h2>REAL ROUTES FROM <span>PEOPLE WHO WENT.</span></h2><p>Find a plan, copy it into your trip, and share what worked.</p></div>
+ <div className="card login"><h3>Sign in to TosDer</h3><p>Pick up where you left off.</p><GoogleButton onUser={signIn}/></div></section>}
 
 function AddPlace(){
- const blank={name:'',province:names[0],cat:cats[0],image:'',note:''};
- const[places,set]=useStored('places',[]),[f,setF]=useState(blank),[done,setDone]=useState('');
+ const blank={name:'',province:names[0],cat:cats[0],images:[],note:''};
+ const[places,set]=useState(()=>store('places',[])),[f,setF]=useState(blank),[done,setDone]=useState(''),[link,setLink]=useState(''),[err,setErr]=useState('');
+ const save=list=>{if(!fits('places',list))return false;set(list);return true};
+ const push=urls=>setF(x=>({...x,images:[...x.images,...urls].slice(0,6)}));
+ const addLink=()=>{if(/^https?:\/\/\S+$/i.test(link.trim())){push([link.trim()]);setLink('');setErr('')}else setErr('Enter a full link starting with https://')};
+ const upload=async files=>{setErr('');try{push(await Promise.all(files.map(shrink)))}catch{setErr('That file could not be read as a photo.')}};
  const up=k=>v=>{setDone('');setF({...f,[k]:v?.target?v.target.value:v})};
- const submit=e=>{e.preventDefault();if(!f.name.trim())return;set([{...f,id:Date.now()},...places]);setDone(f.name);setF({...blank,province:f.province})};
+ const submit=e=>{e.preventDefault();if(!f.name.trim())return;if(!save([{...f,id:Date.now()},...places]))return setErr('Browser storage is full. Use fewer photos or delete an old place.');setErr('');setDone(f.name);setF({...blank,province:f.province})};
  return <section className="wrap page"><Head k="PLAN" t="ADD A PLACE.">Share a spot worth the trip. The card on the right updates as you type.</Head><div className="builder">
   <form className="card form" onSubmit={submit}>
    <label>Place name<input required value={f.name} onChange={up('name')} placeholder="Banteay Srei"/></label>
    <div className="field">Province<Dropdown label="Province" options={names} value={f.province} onChange={up('province')}/></div>
    <div className="field">Category<div className="row">{cats.map(c=><button type="button" key={c} aria-pressed={f.cat===c} className="pill choice" onClick={()=>up('cat')(c)}>{c}</button>)}</div></div>
-   <label>Photo link (optional)<input type="url" value={f.image} onChange={up('image')} placeholder="https://"/></label>
+   <div className="field">Photos (optional, up to 6)<div className="row"><FileButton onFiles={upload}>+ Upload photos</FileButton><input className="grow" aria-label="Photo link" value={link} onChange={e=>setLink(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addLink()}}} placeholder="or paste a link: https://"/><button type="button" className="pill" onClick={addLink}>Add</button></div>
+    {f.images.length>0&&<div className="thumbs">{f.images.map((u,n)=><button type="button" key={n} aria-label={'Remove photo '+(n+1)} className="del" onClick={()=>up('images')(f.images.filter((_,k)=>k!==n))}><img src={u} alt=""/><span>×</span></button>)}</div>}{err&&<p className="warn" role="alert">{err}</p>}</div>
    <label>Description<textarea rows="4" maxLength="200" value={f.note} onChange={up('note')} placeholder="What makes it worth visiting?"/><small className="count">{f.note.length}/200</small></label>
    <button className="btn">Add place +</button>{done&&<p className="ok" role="status">✓ {done} was added.</p>}</form>
-  <aside className="card preview"><div className="cover" style={f.image?{backgroundImage:`linear-gradient(#0000 35%,#06170ecc),url("${f.image}")`,backgroundPosition:'center'}:photo(f.province)}><em>{f.cat}</em><div><small>📍 {f.province}</small><h3>{f.name||'Your place name'}</h3></div></div>
+  <aside className="card preview"><div className="cover" style={f.images[0]?{backgroundImage:`linear-gradient(#0000 35%,#06170ecc),url("${f.images[0]}")`,backgroundPosition:'center'}:photo(f.province)}><em>{f.cat}</em><div><small>📍 {f.province}</small><h3>{f.name||'Your place name'}</h3></div></div>
    <p className="empty">{f.note||'Your description appears here.'}</p></aside></div>
-  <h3 className="mine">Your places ({places.length})</h3>{places.length?<Places list={places} remove={id=>set(places.filter(x=>x.id!==id))}/>:<p className="card empty">No places yet. Your first one will show up here.</p>}</section>}
-const Places=({list,remove})=><div className="three places">{list.map(x=><div key={x.id} className="card">{x.image&&<img src={x.image} alt={x.name}/>}<h3>{x.name}</h3><small>{x.province} · {x.cat}</small><p>{x.note}</p>{remove&&<button className="pill" onClick={()=>remove(x.id)}>Delete</button>}</div>)}</div>;
+  <h3 className="mine">Your places ({places.length})</h3>{places.length?<Places list={places} remove={id=>save(places.filter(x=>x.id!==id))}/>:<p className="card empty">No places yet. Your first one will show up here.</p>}</section>}
+function Places({list,remove}){
+ const{mine,toggle}=useContext(Account);
+ return <div className="three places">{list.map(x=>{const added=mine.places.includes(x.id);return <div key={x.id} className="card stop"><Gallery title={x.name} own={images(x)} fallback={photo(x.province)}/>
+  <div className="info"><h3>{x.name}</h3><small>{x.province} · {x.cat}</small><p>{x.note}</p><div className="row"><button className={added?'pill':'btn'} onClick={()=>toggle('places',x.id)}>{added?'✓ In My trips (remove)':'+ Add to my trip'}</button>{remove&&<button className="pill" onClick={()=>remove(x.id)}>Delete</button>}</div></div></div>})}</div>}
 
 function Create({add}){
+ const{user}=useContext(Account);
  const[title,setTitle]=useState(''),[province,setProvince]=useState(names[0]),[days,setDays]=useState(1),[text,setText]=useState('');
  const stops=text.split('\n').filter(l=>l.trim()).map(l=>{const[name,price]=l.split('|');return{name:name.trim(),price:Math.max(0,+price||0),time:'Any time',type:'Stop',place:province,note:''}});
- const submit=e=>{e.preventDefault();if(!stops.length)return;const id='u'+Date.now();add({id,title:title.trim()||'My route',province,days,by:'You',uses:0,stops});go('/t/'+id)};
+ const submit=e=>{e.preventDefault();if(!stops.length)return;const id='u'+Date.now();add({id,title:title.trim()||'My route',province,days,by:user?.name||'Guest traveler',uses:0,stops});go('/t/'+id)};
  return <section className="wrap page"><Head k="PLAN" t="CREATE A TEMPLATE.">Your route preview updates as you type.</Head><div className="builder">
   <form className="card form" onSubmit={submit}>
    <label>Route title<input required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Temples and street food"/></label>
@@ -179,7 +205,20 @@ function Create({add}){
    {stops.length?<ol className="line">{stops.map((x,i)=><li key={i}><i>{i+1}</i>{x.name}<span>{x.price?'$'+x.price:'Free'}</span></li>)}</ol>:<p className="empty">Add your first stop to see it here.</p>}
    <div className="sum"><span>{stops.length} stops</span><b>${total({stops})}</b></div></aside></div></section>}
 
-function Trips({trips,saved,extra}){const all=[...templates,...extra];return <section className="wrap page"><Head k="PLAN" t="MY TRIPS."/>{[['In my trips',trips],['Saved',saved]].map(([l,ids])=><div key={l}><h3>{l}</h3>{ids.length?ids.map(i=>{const t=all.find(x=>x.id===i);return t&&<p key={i}><a href={'#/t/'+i}>{t.title} ↗</a></p>}):<p>Nothing yet. <a href="#/templates">Browse templates</a></p>}</div>)}</section>}
+function Trips({extra}){
+ const{user,mine,toggle}=useContext(Account);const all=[...templates,...extra];
+ if(!user)return <section className="wrap page"><Head k="PLAN" t="MY TRIPS."/><div className="card gate"><h3>Sign in to see your trips</h3><p>Each account has its own list of trips and saved routes.</p><a className="btn" href="#/signin">Sign in ↗</a></div></section>;
+ const pick=ids=>ids.map(i=>all.find(t=>t.id===i)).filter(Boolean);
+ const trips=pick(mine.trips),saved=pick(mine.saved),places=store('places',[]).filter(x=>mine.places.includes(x.id));
+ const grid=(list,kind)=>list.length?<div className="trips">{list.map(t=><article key={t.id} className="card trip"><a href={'#/t/'+t.id}><div className="cover" style={photo(t.province)}><em>{days(t.days)}</em><div><small>📍 {t.province}</small><h3>{t.title}</h3></div></div></a>
+   <ol className="line">{t.stops.slice(0,3).map((s,i)=><li key={i}><i>{i+1}</i>{s.name}</li>)}</ol>{t.stops.length>3&&<small className="more">+ {t.stops.length-3} more stops</small>}
+   <div className="sum"><span>{t.stops.length} stops</span><b>${total(t)}</b></div><div className="acts"><a className="btn" href={'#/t/'+t.id}>Open ↗</a><button className="pill" onClick={()=>toggle(kind,t.id)}>Remove</button></div></article>)}</div>
+  :<div className="card gate"><p>Nothing here yet.</p><a className="btn" href="#/templates">Browse templates</a></div>;
+ return <section className="wrap page"><Head k={user.name+'’s plan'} t="MY TRIPS."/>
+  <div className="stats"><div><strong>{trips.length}</strong>Trips</div><div><strong>{trips.reduce((a,t)=>a+t.days,0)}</strong>Days planned</div><div><strong>${trips.reduce((a,t)=>a+total(t),0)}</strong>Budget per person</div><div><strong>{saved.length}</strong>Saved routes</div></div>
+  <h3 className="mine">In my trips</h3>{grid(trips,'trips')}
+  <h3 className="mine">My places ({places.length})</h3>{places.length?<Places list={places}/>:<p className="card empty">Add places from <a href="#/explore">Explore</a>.</p>}
+  <h3 className="mine">Saved</h3>{grid(saved,'saved')}</section>}
 
 const Skeleton=()=><section className="wrap page" aria-busy="true"><div className="bento">{[0,1,2,3,4].map(i=><div key={i} className="tile sk"/>)}</div></section>;
 
@@ -203,11 +242,25 @@ function App(){
  const[loading,setLoading]=useState(false);
  const[hash,setHash]=useState(location.hash);
  useEffect(()=>{let timer;const f=()=>{clearTimeout(timer);setLoading(true);timer=setTimeout(()=>setLoading(false),350);setHash(location.hash);scrollTo(0,0)};addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[]);
- const[dark,setDark]=useStored('dark',true),[user,setUser]=useStored('user',null),[saved,setSaved]=useStored('saved',[]),[trips,setTrips]=useStored('trips',[]),[extra,setExtra]=useStored('extra',[]);
+ const[dark,setDark]=useStored('dark',true),[user,setUser]=useStored('session',null),[data,setData]=useStored('userData',{}),[extra,setExtra]=useStored('extra',[]);
+ // Each account reads and writes only its own entry in userData
+ const mine={...blankData,...(user&&data[user.id])};
+ const pending=useRef(null);
+ const write=(id,change)=>setData(d=>{const m={...blankData,...d[id]};return{...d,[id]:{...m,...change(m)}}});
+ const toggle=(kind,item)=>{if(!user){pending.current={kind,item,back:location.hash};return go('/signin')}
+  write(user.id,m=>({[kind]:m[kind].includes(item)?m[kind].filter(x=>x!==item):[...m[kind],item]}))};
+ const setPhotos=(key,list)=>{const next={...data,[user.id]:{...mine,photos:{...mine.photos,[key]:list}}};if(!fits('userData',next))return false;setData(next);return true};
+ const addPhotos=(key,urls)=>setPhotos(key,[...urls,...(mine.photos[key]||[])]);
+ const removePhoto=(key,n)=>setPhotos(key,mine.photos[key].filter((_,i)=>i!==n));
+ // After sign-in, finish what the visitor was trying to do
+ const signIn=u=>{setUser(u);const p=pending.current;pending.current=null;
+  if(p){write(u.id,m=>({[p.kind]:m[p.kind].includes(p.item)?m[p.kind]:[...m[p.kind],p.item]}));location.hash=p.back}else go('/trips')};
+ const account={user,mine,toggle,addPhotos,removePhoto};
+ useEffect(()=>{if(hash!=='#/signin'&&!user)pending.current=null},[hash]);
  useEffect(()=>{document.body.dataset.theme=dark?'dark':'light'},[dark]);
  const[path,qs]=hash.slice(2).split('?'),q=new URLSearchParams(qs),[page,id]=path.split('/');
- return <><Header {...{dark,setDark,user,setUser}} path={page}/><main>
-  <div key={hash} className="enter">{loading?<Skeleton/>:page==='explore'?<Explore q={q}/>:page==='templates'?<Templates q={q} extra={extra}/>:page==='t'?<Detail key={id} t={[...templates,...extra].find(t=>t.id===id)} {...{saved,setSaved,trips,setTrips}}/>:page==='community'?<Community extra={extra}/>:page==='signin'?<SignIn setUser={setUser}/>:page==='create'?<Create add={t=>setExtra([...extra,t])}/>:page==='credits'?<Credits/>:page==='add'?<AddPlace/>:page==='trips'?<Trips {...{trips,saved,extra}}/>:<Home/>}</div></main>
+ return <Account.Provider value={account}><Header {...{dark,setDark,user}} signOut={()=>{setUser(null);go('/')}} path={page}/><main>
+  <div key={hash} className="enter">{loading?<Skeleton/>:page==='explore'?<Explore q={q}/>:page==='templates'?<Templates q={q} extra={extra}/>:page==='t'?<Detail key={id} t={[...templates,...extra].find(t=>t.id===id)}/>:page==='community'?<Community extra={extra}/>:page==='signin'?<SignIn signIn={signIn}/>:page==='create'?<Create add={t=>setExtra([...extra,t])}/>:page==='credits'?<Credits/>:page==='add'?<AddPlace/>:page==='trips'?<Trips extra={extra}/>:<Home/>}</div></main>
   <Footer dark={dark}/>
-  <button className="up btn" onClick={()=>scrollTo({top:0,behavior:'smooth'})} aria-label="Back to top">↑</button></>}
+  <button className="up btn" onClick={()=>scrollTo({top:0,behavior:'smooth'})} aria-label="Back to top">↑</button></Account.Provider>}
 createRoot(document.getElementById('root')).render(<App/>);
