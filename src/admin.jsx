@@ -36,7 +36,7 @@ function Grid({rows,cols,pic,onAdd,addLabel,onEdit,onDelete}){
  const shown=rows.filter(r=>cols.map(c=>c[1](r)).join(' ').toLowerCase().includes(q.toLowerCase()));
  return <><div className="adm-bar"><input aria-label="Search" placeholder="Search" value={q} onChange={e=>setQ(e.target.value)}/><small>{shown.length} of {rows.length}</small></div>
   <div className="adm-cards">{onAdd&&<button className="adm-add" onClick={onAdd}><b>+</b>{addLabel}</button>}
-   {shown.map((r,i)=><article key={r.id||r.name||i}>{pic&&<div className="adm-pic" style={pic(r)}/>}<div className="adm-body"><h3>{cols[0][1](r)}</h3><dl>{cols.slice(1).map(c=><div key={c[0]}><dt>{c[0]}</dt><dd>{c[1](r)||'–'}</dd></div>)}</dl></div>
+   {shown.map((r,i)=><article key={r.id||r.name||i}>{pic&&<div className="adm-pic" style={pic(r)}/>}<div className="adm-body"><h3>{cols[0][1](r)}</h3><dl>{cols.slice(1).map(c=><div key={c[0]}><dt>{c[0]}</dt><dd>{c[1](r)??'–'}</dd></div>)}</dl></div>
     <div className="adm-acts"><button onClick={()=>onEdit(r)}>Edit</button><button className="danger" onClick={()=>onDelete(r)}>Delete</button></div></article>)}</div>
   {!shown.length&&<p className="adm-empty">{rows.length?'Nothing matches that search.':'Nothing here yet.'}</p>}</>}
 
@@ -168,9 +168,15 @@ export default function Admin({photo,user,extra,setExtra,local,setLocal,data,set
    {Checks({title:"Places in their trip",field:"places",items:places.map(p=>[p.id,p.name])})}
    {Object.entries(draft.photos).map(([k,l])=>l.length>0&&<Photos key={k} max={20} list={l} onChange={n=>set('photos')({...draft.photos,[k]:n})} onError={fail}/>)}</>]};
 
+ const first=(user.name||'Admin').trim().split(' ').pop(),hour=new Date().getHours();
+ const Face=()=>user.picture?<img className="adm-face" src={user.picture} alt="" referrerPolicy="no-referrer"/>:<i className="adm-face">{first[0].toUpperCase()}</i>;
  const pages={
-  Overview:<><div className="adm-stats">{[['Routes',routes.length],['Provinces',c.provinces.length],['Categories',c.cats.length],['Places',places.length],['Accounts',accounts.length]].map(([k,v])=><button key={k} onClick={()=>setTab(k)}><Ic n={k}/><span><strong>{v}</strong>{k}</span></button>)}</div>
-   <div className="adm-panel"><h3>Routes by province</h3>{c.provinces.map(p=>[p.name,used(p.name).r]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([n,v])=><div className="adm-meter" key={n}><span>{n}</span><i><em style={{width:v/routes.length*100+'%'}}/></i><b>{v}</b></div>)}</div></>,
+  Overview:<>
+   <div className="adm-hero" style={photo('Siem Reap')}><div><span className="km">សួស្តី</span><h1>Good {hour<12?'morning':hour<18?'afternoon':'evening'}, {first}</h1><p>You manage {routes.length} routes across {c.provinces.length} provinces.</p>
+    <div className="row"><button className="btn" onClick={()=>editRoute()}>New route</button><button className="btn" onClick={()=>editPlace()}>New place</button></div></div></div>
+   <div className="adm-stats">{[['Routes',routes.length],['Provinces',c.provinces.length],['Categories',c.cats.length],['Places',places.length],['Accounts',accounts.length]].map(([k,v])=><button key={k} onClick={()=>setTab(k)}><Ic n={k}/><strong>{v}</strong><span>{k}</span></button>)}</div>
+   <div className="adm-two"><div className="adm-panel"><h3>Routes by province</h3>{c.provinces.map(p=>[p.name,used(p.name).r]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=><div className="adm-meter" key={n}><span>{n}</span><i><em style={{width:v/routes.length*100+'%'}}/></i><b>{v}</b></div>)}</div>
+    <div className="adm-panel"><h3>Latest routes</h3>{routes.slice(-4).reverse().map(t=><button className="adm-recent" key={t.id} onClick={()=>{setTab('Routes');editRoute(t)}}><i style={photo(t.province)}/><span><b>{t.title}</b><small>{t.province}, {t.stops.length} stops</small></span></button>)}</div></div></>,
   Routes:<Grid key="r" pic={t=>photo(t.province)} rows={routes} addLabel="Add route" onAdd={()=>editRoute()} onEdit={editRoute} onDelete={deleteRoute} cols={[['Title',t=>t.title],['Province',t=>t.province],['Days',t=>t.days],['Stops',t=>t.stops.length],['Creator',t=>t.by]]}/>,
   Provinces:<Grid key="p" pic={p=>photo(p.name)} rows={c.provinces} addLabel="Add province" onAdd={()=>editProvince()} onEdit={editProvince} onDelete={deleteProvince} cols={[['Name',p=>p.name],['Khmer',p=>p.km],['Region',p=>p.region],['Category',p=>p.cat],['Routes',p=>used(p.name).r]]}/>,
   Categories:<Grid key="c" rows={c.cats.map(name=>({name}))} addLabel="Add category" onAdd={()=>open({kind:'cat',name:''})} onEdit={r=>open({kind:'cat',old:r.name,name:r.name})} onDelete={deleteCat} cols={[['Name',r=>r.name],['Used by',r=>catUse(r.name)]]}/>,
@@ -183,8 +189,9 @@ export default function Admin({photo,user,extra,setExtra,local,setLocal,data,set
 
  const form=draft&&forms[draft.kind];
  return <div className="adm">
-  <nav aria-label="Admin sections"><b>TD</b>{tabs.map(t=><button key={t} aria-current={tab===t?'page':undefined} onClick={()=>{setTab(t);close();setMsg(null)}}><Ic n={t}/>{t}</button>)}<a href="#/">Exit</a></nav>
-  <section><header><div><h2>{tab}</h2><small>Tos Der Leng admin</small></div><span>{user.name}</span></header>
+  <nav aria-label="Admin sections"><div className="adm-me"><Face/><span><b>{user.name}</b><small>Owner</small></span></div>
+   {tabs.map(t=><button key={t} aria-current={tab===t?'page':undefined} onClick={()=>{setTab(t);close();setMsg(null)}}><Ic n={t}/>{t}</button>)}<a href="#/">Back to website</a></nav>
+  <section><header><h2>{tab==='Overview'?'My dashboard':tab}</h2><small>{new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</small></header>
    <main>{msg&&!form&&<p className={'adm-msg'+(msg.bad?' bad':'')} role={msg.bad?'alert':'status'}>{msg.text}</p>}{pages[tab]}</main></section>
   {form&&<aside className="adm-drawer" aria-label="Editor"><h3>{draft.id||draft.old?'Edit':'Add'} {form[0]}</h3>
    {msg&&<p className={'adm-msg'+(msg.bad?' bad':'')} role="alert">{msg.text}</p>}
