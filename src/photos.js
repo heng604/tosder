@@ -10,6 +10,16 @@ export const landmarks={
 'Ratanakiri':['Yeak Laom Lake','Ratanakiri province'],'Stung Treng':['Stung Treng','Stung Treng province'],'Svay Rieng':['Svay Rieng','Svay Rieng province'],
 'Takeo':['Phnom Da','Phnom Chisor'],'Tboung Khmum':['Tboung Khmum province','Suong']};
 
+// Extra Wikimedia Commons searches for provinces whose articles have no photo
+const searches={'Oddar Meanchey':['Anlong Veng','Oddar Meanchey','Samraong Oddar Meanchey']};
+async function commonsPhoto(province){
+ for(const term of searches[province]||[province+' Cambodia']){
+  const q=new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrnamespace:6,gsrlimit:20,gsrsearch:term+' filetype:bitmap',prop:'imageinfo',iiprop:'url|mime',iiurlwidth:960});
+  const d=await (await fetch('https://commons.wikimedia.org/w/api.php?'+q)).json();
+  const hit=Object.values(d.query?.pages||{}).sort((a,b)=>a.index-b.index)
+   .find(p=>p.imageinfo?.[0].mime==='image/jpeg'&&!/map|locator|flag|seal|logo|plan|grave|tomb|pol.?pot|ta.?mok|mine|skull/i.test(p.title));
+  if(hit)return{url:hit.imageinfo[0].thumburl,file:hit.title.replace(/^File:/,'').replaceAll(' ','_'),place:term}}}
+
 export async function loadPhotos(){
  const titles=[...new Set(Object.values(landmarks).flat())],found={};
  for(let i=0;i<titles.length;i+=40){
@@ -19,4 +29,6 @@ export async function loadPhotos(){
   const pages=Object.fromEntries(Object.values(query.pages).map(p=>[p.title,p]));
   for(const t of titles.slice(i,i+40)){let k=t;for(let n=0;n<3&&step[k];n++)k=step[k];const p=pages[k];
    if(p?.thumbnail&&!/\.svg|map|locator|flag|seal/i.test(p.pageimage))found[t]={url:p.thumbnail.source,file:p.pageimage}}}
- return Object.fromEntries(Object.entries(landmarks).flatMap(([province,list])=>{const[t,...rest]=list.filter(x=>found[x]);if(!t)return[];const alt=rest.find(x=>found[x].file!==found[t].file);return[[province,{...found[t],place:t,...(alt&&{alt:{...found[alt],place:alt}})}]]}))}
+ const result=Object.fromEntries(Object.entries(landmarks).flatMap(([province,list])=>{const[t,...rest]=list.filter(x=>found[x]);if(!t)return[];const alt=rest.find(x=>found[x].file!==found[t].file);return[[province,{...found[t],place:t,...(alt&&{alt:{...found[alt],place:alt}})}]]}));
+ await Promise.all(Object.keys(landmarks).filter(n=>!result[n]).map(async n=>{try{const x=await commonsPhoto(n);if(x)result[n]=x}catch{}}));
+ return result}

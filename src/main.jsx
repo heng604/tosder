@@ -79,7 +79,10 @@ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const Tiles=({list,featured=true})=><div className={'bento'+(featured?'':' flat')}>{list.map((p,i)=><a key={p.name} href={'#/templates?p='+p.name} className="tile" style={photo(p.name)}><em>{p.cat}</em><span className="no">{String(i+1).padStart(2,'0')}</span><h3>{p.name}</h3>{i===0&&featured&&<p>{info[p.name][2]}</p>}<small>{plural(count(p.name),'community route')}</small><b>↗</b></a>)}</div>;
 const Head=({k,t,o,children})=><div className="head"><small>● {k}</small><h2>{t}{o&&<> <span className="out">{o}</span></>}</h2>{children&&<p>{children}</p>}</div>;
 const Crumb=({here})=><p className="crumb"><a href="#/">Home</a> / {here}</p>;
-const Banner=({k,a,b,note,to})=><a className="banner" href={to}><small>{k}</small><h2>{a}<br/>{b}</h2><p>{note}</p><b>→</b></a>;
+const Banner=({k,a,b,note,to,cta,stops,tone=''})=><a className={'banner '+tone} href={to}>
+ <div className="copy"><small>{k}</small><h2>{a}<br/>{b}</h2><p>{note}</p><span className="cta">{cta} <i>→</i></span></div>
+ <div className="trail" aria-hidden="true"><svg viewBox="0 0 400 200" preserveAspectRatio="none"><path d="M10 170C60 170 45 60 90 60S160 140 210 140 280 55 330 55 380 20 400 10"/></svg>
+  {stops.map((n,i)=><figure key={n} className={'s'+(i+1)}><div style={photo(n)}/><figcaption><b>{i+1}</b>{n}</figcaption></figure>)}</div></a>;
 const Avatar=({name,size=28})=><i className="avatar" style={{width:size,height:size,background:`hsl(${hue(name)} 45% 38%)`,fontSize:size*.38}}>{name.split(' ').map(x=>x[0]).join('').slice(0,2)}</i>;
 
 function TripsShowcase(){
@@ -144,7 +147,7 @@ function Explore({q}){
   <div className="between"><p><b className="big">{list.length}</b> destinations · <a href="#/add">+ Add a place</a></p><a className="more-link" href="#/templates">Browse all templates <b>↗</b></a></div>
   <Places list={store('places',[]).filter(x=>x.name.toLowerCase().includes(t)&&(!p||x.province===p)&&(!c||x.cat===c))}/>
   {list.length?<Tiles list={list} featured={list.length>4}/>:<p className="card empty">No match. <a href="#/explore">Clear filters</a></p>}
-  <Banner to="#/templates" k="THE ROUTE LIBRARY" a="FIND" b="A ROUTE." note="Community itineraries with days, stops and budgets."/></section></>}
+  <Banner to="#/templates" cta="Browse templates" stops={['Siem Reap','Phnom Penh','Kampot']} k="THE ROUTE LIBRARY" a="FIND" b="A ROUTE." note="Community itineraries with days, stops and budgets."/></section></>}
 
 function RouteCard({t}){
  const{mine,toggle}=useContext(Account);const has=mine.saved.includes(t.id);
@@ -167,7 +170,7 @@ function Templates({q,extra}){
    <div className="row"><Dropdown label="Province" all="All provinces" options={names} value={f.p} onChange={up('p')}/><Dropdown label="Category" all="All categories" options={cats} value={f.c} onChange={up('c')}/><Dropdown label="Duration" all="Any duration" options={['Up to 1 days','Up to 2 days','Up to 4 days','Up to 7 days']} value={f.d} onChange={up('d')}/><Dropdown label="Budget" all="Any budget" options={['Under $50','Under $100','Under $300']} value={f.b} onChange={up('b')}/><Dropdown label="Sort" options={['Trending','Lowest budget','Shortest']} value={f.sort} onChange={up('sort')}/></div></div>
   <div className="between"><p><b className="big">{String(list.length).padStart(2,'0')}</b> community itineraries</p><small>Budgets are estimates per person</small></div>
   {list.length?<div className="bento routes">{list.map(t=><RouteCard key={t.id} t={t}/>)}</div>:f.p&&!all.some(t=>inProvince(t,f.p))?<div className="card none"><div className="ph" style={photo(f.p)}/><div><h3>No routes in {f.p} yet</h3><p>{info[f.p][2]}</p><div className="row"><a className="btn" href={'#/create?p='+f.p}>Create the first one ↗</a><button type="button" className="pill" onClick={()=>up('p')('')}>Show all routes</button></div></div></div>:<p className="card empty">No routes match these filters.</p>}
-  <Banner to="#/explore" k="THE TEMPLATES ATLAS" a="START WITH" b="A PLACE." note="Pick a destination, then find the route that fits."/></section></>}
+  <Banner to="#/explore" tone="lime" cta="Explore places" stops={['Preah Sihanouk','Mondulkiri','Kep']} k="THE TEMPLATES ATLAS" a="START WITH" b="A PLACE." note="Pick a destination, then find the route that fits."/></section></>}
 
 function RouteMap({stops,active}){
  const el=useRef(),m=useRef(),marks=useRef([]);const[full,setFull]=useState(false);
