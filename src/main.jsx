@@ -22,16 +22,19 @@ const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
 // Put photos in public/photos, e.g. public/photos/siem-reap.jpg
 let pics=store('pics',{});
 const photo=n=>({backgroundImage:`linear-gradient(#0000 35%,#06170ecc),url(/photos/${n.toLowerCase().replaceAll(' ','-')}.jpg),${pics[n]?`url("${pics[n].url}"),`:''}linear-gradient(150deg,hsl(${hue(n)} 45% 62%),hsl(${hue(n)+50} 40% 22%))`});
+// Second view of the same province: public/photos/<name>-2.jpg, then a second landmark, then a close crop
+const photo2=n=>{const own=`url(/photos/${n.toLowerCase().replaceAll(' ','-')}-2.jpg)`,alt=pics[n]?.alt,base=photo(n).backgroundImage;
+ return{backgroundImage:alt?`${own},url("${alt.url}"),${base}`:`${own},${base}`,backgroundSize:alt?'cover':'auto,auto 190%,auto 190%,auto',backgroundPosition:'center'}};
 const inProvince=(t,n)=>t.province===n||!!t.also?.includes(n);
 const count=n=>templates.filter(t=>inProvince(t,n)).length;
-const Logo=()=><a className="logo" href="#/"><i>T</i>tosder.</a>;
+const Logo=()=><a className="logo" href="#/"><i>T</i>Tos Der Leng</a>;
 
 function Header({dark,setDark,path,user,signOut}){
  return <header className="nav"><Logo/>
   <nav>{[['explore','Explore'],['templates','Templates'],['community','Community']].map(([p,l])=><a key={p} href={'#/'+p} className={path===p||(p==='templates'&&path==='t')?'on':''}>{l}</a>)}</nav>
   <div className="row"><button className="toggle" role="switch" aria-checked={dark} aria-label="Dark theme" onClick={()=>setDark(!dark)}><span>☀</span><span>☾</span></button>
   <button className="iconbtn" onClick={()=>go('/explore')} aria-label="Search">⌕</button>
-  {user?<><a className="me" href="#/trips">{user.picture?<img src={user.picture} alt="" referrerPolicy="no-referrer"/>:<i>{user.name[0].toUpperCase()}</i>}My trips</a><button className="pill" onClick={signOut}>Sign out</button></>:<><a href="#/signin">Sign in</a><a className="btn" href="#/signin">Join TosDer ↗</a></>}</div>
+  {user?<><a className="me" href="#/trips">{user.picture?<img src={user.picture} alt="" referrerPolicy="no-referrer"/>:<i>{user.name[0].toUpperCase()}</i>}My trips</a><button className="pill" onClick={signOut}>Sign out</button></>:<><a href="#/signin">Sign in</a><a className="btn" href="#/signin">Join Tos Der Leng ↗</a></>}</div>
  </header>}
 
 const Icon=({d})=><svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={d}/></svg>;
@@ -96,26 +99,41 @@ function PeopleAndMood(){return <section className="wrap home"><div className="b
   <div className="card moods"><h3>Choose a mood</h3><p>Pick a category and see the provinces that match it.</p><div className="row">{cats.map(c=><a key={c} className="pill" href={'#/explore?c='+c}><span aria-hidden="true">{moodIcons[c]}</span> {c}</a>)}</div></div>
   <a className="polaroid2" href="#/explore?p=Kampot"><div style={photo('Kampot')}/><h3>Take the long way.</h3><small>Cambodia, beyond the temples.</small></a></div></section>}
 
+const ideas=[
+ {d:2,k:'A QUICK ESCAPE',t:'Temples before lunch.',p:'A dawn at Angkor, a market stop and time to rest in the heat.',at:'Siem Reap',where:'Siem Reap',c:'#c6f95a'},
+ {d:4,k:'A LONG WEEKEND',t:'Two provinces, one pace.',p:'Enough time for temples, food and a slower second stop.',at:'Phnom Penh',where:'Phnom Penh · Siem Reap',c:'#cbb8f6'},
+ {d:7,k:'A FULL WEEK',t:'Room to wander.',p:'River towns, the coast and days without a fixed plan.',at:'Kampot',where:'Kampot · Kep · Koh Rong',c:'#ff7d68'}];
 function RouteIdeas(){return <section className="wrap home"><Head k="MATCH YOUR TIME" t="ROUTE IDEAS FOR YOU.">Pick the time you have. Each idea opens the routes that fit.</Head><div className="three ideas">
- {[[2,'Temples before lunch.','A dawn at Angkor, a market stop and time to rest in the heat.','A QUICK ESCAPE','#c6f95a'],[4,'Two provinces, one pace.','Enough time for temples, food and a slower second stop.','A LONG WEEKEND','#cbb8f6'],[7,'Room to wander.','River towns, the coast and days without a fixed plan.','A FULL WEEK','#ff7d68']].map(([d,t,p,k,c])=><a key={d} className="idea2" style={{background:c}} href={'#/templates?d='+d}><div className="between"><small className="kicker">{k}</small><b className="go">→</b></div><p className="num">UP TO <strong>0{d}</strong> DAYS</p><h3>{t}</h3><p>{p}</p></a>)}</div></section>}
+ {ideas.map(x=><a key={x.d} className="ticket" style={{'--accent':x.c}} href={'#/templates?d='+x.d}>
+  <div className="ticket-photo" style={photo(x.at)}><small>{x.k}</small><span>📍 {x.where}</span></div>
+  <div className="stub"><p className="num"><strong>{x.d}</strong>DAYS<br/>OR LESS</p><h3>{x.t}</h3><p>{x.p}</p>
+   <div className="foot"><small>{plural(templates.filter(t=>t.days<=x.d).length,'route')} fit</small><b className="go">→</b></div></div></a>)}</div></section>}
+
+// Wat Preah Keo Morokot (Silver Pagoda). Your own public/photos/pagoda.jpg wins; then Wikimedia Commons; then the drawing.
+const commonsFiles=['Silver_Pagoda_National_Palace_Cambodia_0550.jpg','02-Silver_Pagoda_Royal_Palace-nX-7.jpg','Silverpagoda.jpg'];
+const pagodaShots=[{src:'/photos/pagoda.jpg'},...commonsFiles.map(f=>({src:`https://commons.wikimedia.org/wiki/Special:FilePath/${f}?width=1200`,page:'https://commons.wikimedia.org/wiki/File:'+f})),{src:'/pagoda.svg',drawing:true}];
+function Pagoda(){
+ const[i,setI]=useState(0),x=pagodaShots[i];
+ return <div className={'pagoda'+(x.drawing?' drawing':'')}><img key={x.src} src={x.src} alt="Wat Preah Keo Morokot, the Silver Pagoda in Phnom Penh" onError={()=>setI(n=>Math.min(n+1,pagodaShots.length-1))}/>
+  <p>📍 Wat Preah Keo Morokot · Phnom Penh{x.page&&<a href={x.page} target="_blank" rel="noreferrer">Photo credit ↗</a>}</p></div>}
 
 function Home(){return <>
  <div className="landing"><section className="hero"><div><small className="eyebrow">◎ DISCOVER CAMBODIA <span className="km">— រីករាយក្នុងការធ្វើដំណើរកំសាន្ត</span></small>
   <h1>CAMBODIA<br/>IS MADE<br/>TO BE<br/><span>EXPLORED.</span></h1>
   <p>Find places, follow community travel plans, and create your own route across Cambodia.</p>
   <div className="row"><a className="btn arrowed" href="#/explore">Start exploring <b>↗</b></a><a className="btn ghost" href="#/create">+ Create a template</a></div>
-  <div className="row people">{['Dara Lim','Chenda Meas','Sovann Prak','Rithy Nou'].map(x=><Avatar key={x} name={x} size={30}/>)}<span><b>14 travelers exploring with TosDer</b><br/>Real places, real routes, shared by the community.</span></div></div>
+  <div className="row people">{['Dara Lim','Chenda Meas','Sovann Prak','Rithy Nou'].map(x=><Avatar key={x} name={x} size={30}/>)}<span><b>14 travelers exploring with Tos Der Leng</b><br/>Real places, real routes, shared by the community.</span></div></div>
   <Atlas/></section>
  <div className="wrap overlap"><Search/></div></div>
  <section className="wrap"><div className="between end-align"><Head k="EXPLORE DESTINATIONS" t="START YOUR JOURNEY.">From temple dawns to island afternoons. Start with one place, then find the routes travelers built around it.</Head><a className="more-link" href="#/explore">View all destinations <b>↗</b></a></div><Tiles list={provinces.slice(0,6)}/></section>
  <TripsShowcase/>
- <section className="band"><div className="wrap"><div className="between end-align"><Head k="HOW TOSDER WORKS" t="TRAVEL YOUR" o="WAY.">A route is a starting point, not a rule book. Copy one, bend it around your own days, then leave a better version for the next traveler.</Head><a className="btn arrowed" href="#/templates">Browse routes <b>↗</b></a></div>
+ <section className="band"><div className="wrap"><div className="between end-align"><Head k="HOW TOS DER LENG WORKS" t="TRAVEL YOUR" o="WAY.">A route is a starting point, not a rule book. Copy one, bend it around your own days, then leave a better version for the next traveler.</Head><a className="btn arrowed" href="#/templates">Browse routes <b>↗</b></a></div>
   <div className="three steps">{[['◎','Explore','Start with a place or a feeling. Browse destinations and see the routes travelers took.'],['☷','Customize','Copy a route into My Trips, then add your own places and photos.'],['⌯','Share','Publish your own version with costs and practical notes for the next traveler.']].map(([ic,t,p],i)=><div key={t} className="step-card"><i>{ic}</i><span>0{i+1}</span><h3>{t}</h3><p>{p}</p></div>)}</div>
   <small className="fine">Engagement counts are demonstration data.</small></div></section>
  <PeopleAndMood/>
  <RouteIdeas/>
  <section className="wrap"><div className="belong"><div><small>✎ YOUR TURN</small><h2>YOUR ROUTE<br/>BELONGS HERE.</h2><p>Turn the trip you already know into a template others can follow, with real stops, costs and small details.</p>
-  <div className="row"><a className="btn dark arrowed" href="#/create">Create a template <b>↗</b></a><a className="btn ghost" href="#/templates">Start with a route</a></div></div><div className="pagoda" aria-hidden="true"><i className="sun"/><i className="ring"/><i className="dots"/><img src="/photos/pagoda.png" onError={e=>{if(!e.target.src.endsWith('.svg'))e.target.src='/pagoda.svg'}} alt=""/></div></div></section></>}
+  <div className="row"><a className="btn dark arrowed" href="#/create">Create a template <b>↗</b></a><a className="btn ghost" href="#/templates">Start with a route</a></div></div><Pagoda/></div></section></>}
 
 function Explore({q}){
  const t=(q.get('q')||'').toLowerCase(),p=q.get('p'),c=q.get('c');
@@ -144,7 +162,7 @@ function Templates({q,extra}){
   .sort((a,b)=>f.sort==='Lowest budget'?total(a)-total(b):f.sort==='Shortest'?a.days-b.days:b.uses-a.uses);
  return <><section className="top"><div className="wrap duo"><div><Crumb here="Templates"/><Head k="COMMUNITY ROUTES" t="TEMPLATES. REAL TRIPS," o="YOUR WAY.">Community-built itineraries with days, budgets and stops. Copy one, customize it and make it yours.</Head>
    <div className="row"><a className="btn dark" href="#/create">+ Create a template</a><a className="btn ghost" href="#/explore">Start with a place ↗</a></div></div>
-   <div className="art-stack" aria-hidden="true"><div style={photo(f.p||'Siem Reap')}><span>📍 {f.p||'Siem Reap'}</span></div><div className="round" style={photo(f.p==='Preah Sihanouk'?'Siem Reap':'Preah Sihanouk')}/><p><strong>{String(all.length).padStart(2,'0')}</strong> COMMUNITY TEMPLATES</p></div></div></section>
+   <div className="art-stack" aria-hidden="true"><div style={photo(f.p||'Siem Reap')}><span>📍 {f.p||'Siem Reap'}</span></div><div className="round" style={photo2(f.p||'Siem Reap')}/><p><strong>{String(all.length).padStart(2,'0')}</strong> COMMUNITY TEMPLATES</p></div></div></section>
   <section className="wrap lift"><div className="card filters"><input aria-label="Search templates" placeholder="⌕  Search templates by place, theme, or creator" value={f.q} onChange={e=>up('q')(e.target.value)}/>
    <div className="row"><Dropdown label="Province" all="All provinces" options={names} value={f.p} onChange={up('p')}/><Dropdown label="Category" all="All categories" options={cats} value={f.c} onChange={up('c')}/><Dropdown label="Duration" all="Any duration" options={['Up to 1 days','Up to 2 days','Up to 4 days','Up to 7 days']} value={f.d} onChange={up('d')}/><Dropdown label="Budget" all="Any budget" options={['Under $50','Under $100','Under $300']} value={f.b} onChange={up('b')}/><Dropdown label="Sort" options={['Trending','Lowest budget','Shortest']} value={f.sort} onChange={up('sort')}/></div></div>
   <div className="between"><p><b className="big">{String(list.length).padStart(2,'0')}</b> community itineraries</p><small>Budgets are estimates per person</small></div>
@@ -154,6 +172,7 @@ function Templates({q,extra}){
 function RouteMap({stops,active}){
  const el=useRef(),m=useRef(),marks=useRef([]);const[full,setFull]=useState(false);
  const n=stops.filter(s=>s.lat).length;
+ useEffect(()=>{if(!full)return;const f=e=>{if(e.key==='Escape')setFull(false)};addEventListener('keydown',f);return()=>removeEventListener('keydown',f)},[full]);
  useEffect(()=>{const mp=m.current=L.map(el.current,{zoomControl:false});L.control.zoom({position:'bottomright'}).addTo(mp);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(mp);
   const pts=stops.filter(s=>s.lat).map(s=>[s.lat,s.lng]);
@@ -161,7 +180,7 @@ function RouteMap({stops,active}){
   if(pts.length){L.polyline(pts,{color:'#193524',weight:7,opacity:.85}).addTo(mp);L.polyline(pts,{color:'#c6f95a',weight:3,dashArray:'8 8'}).addTo(mp);mp.fitBounds(pts,{padding:[40,40]})}else mp.setView([12.6,105],7);
   return()=>mp.remove()},[stops]);
  useEffect(()=>{marks.current.forEach((k,i)=>{if(!k)return;k.getElement().classList.toggle('on',i===active);k.setZIndexOffset(i===active?1000:0)});const s=stops[active];if(s?.lat)m.current.panTo([s.lat,s.lng])},[active,stops]);
- useEffect(()=>{m.current.invalidateSize()},[full]);
+ useEffect(()=>{m.current.invalidateSize();const pts=stops.filter(s=>s.lat).map(s=>[s.lat,s.lng]);if(full&&pts.length)m.current.fitBounds(pts,{padding:[80,80]})},[full]);
  return <div className={'card map '+(full?'full':'')}>
   <div className="maphead"><div><b>Route map</b><small>{n} of {stops.length} stops plotted</small></div><button className="pill" onClick={()=>setFull(!full)}>{full?'× Close':'⛶ Full map'}</button></div>
   <div className="canvas" ref={el}/><p className="now"><i>{active+1}</i>{stops[active]?.name}</p></div>}
@@ -220,7 +239,7 @@ function DemoSignIn({onUser}){
 function SignIn({signIn}){return <section className="auth"><div className="art"><div className="between"><Logo/><span className="tag ghost-tag">MADE FOR CAMBODIA</span></div>
   <div><span className="tag">● A COMMUNITY ATLAS OF CAMBODIA</span><h2>REAL ROUTES<br/>FROM <span>PEOPLE<br/>WHO WENT.</span></h2><p>Discover the places, routes and small details that make a trip worth taking, then make one yours.</p>
    <ul>{['Find a plan that matches your pace.','Copy it into your own trip.','Share the route that worked for you.'].map(x=><li key={x}><i>✓</i>{x}</li>)}</ul></div><small>Photography from the places themselves. Routes from travelers who went.</small></div>
-  <div className="panel"><small className="eyebrow">● YOUR TOSDER ACCOUNT</small><div className="card login"><h3>Sign in to TosDer</h3><p>Pick up where you left off.</p><GoogleButton onUser={signIn}/></div><a href="#/">← Back to TosDer</a></div></section>}
+  <div className="panel"><small className="eyebrow">● YOUR TOS DER LENG ACCOUNT</small><div className="card login"><h3>Sign in to Tos Der Leng</h3><p>Pick up where you left off.</p><GoogleButton onUser={signIn}/></div><a href="#/">← Back to Tos Der Leng</a></div></section>}
 
 function AddPlace(){
  const blank={name:'',province:names[0],cat:cats[0],images:[],note:''};
@@ -283,7 +302,7 @@ const Skeleton=()=><section className="wrap page" aria-busy="true"><div classNam
 
 // [province, x, y in day art, y in night art] on a 1125px-wide image
 const pins=[['Phnom Penh',180,22,93],['Kampot',352,52,122],['Kep',505,68,138],['Siem Reap',708,30,100],['Kratie',869,64,134],['Mondulkiri',996,42,112]];
-const cols={Discover:[['Destinations','explore'],['Travel templates','templates'],['Community','community']],Plan:[['My trips','trips'],['Create a template','create'],['Add a place','add']],TosDer:[['Photo credits','credits'],['Sign in','signin']]};
+const cols={Discover:[['Destinations','explore'],['Travel templates','templates'],['Community','community']],Plan:[['My trips','trips'],['Create a template','create'],['Add a place','add']],'Tos Der Leng':[['Photo credits','credits'],['Sign in','signin']]};
 function Footer({dark}){return <footer>
  <div className="scene"><img src={`/footer/${dark?'night':'day'}.jpg`} alt="Landmarks of Cambodia"/>
   {pins.map(([n,x,y,ny])=><a key={n} href={'#/explore?p='+n} aria-label={n} style={{left:x/11.25+'%',top:(dark?ny/250:y/187)*100+'%'}}/>)}</div>
@@ -292,8 +311,8 @@ function Footer({dark}){return <footer>
    {Object.entries(cols).map(([h,l])=><nav key={h}><b>{h.toUpperCase()}</b>{l.map(([t,to])=><a key={to} href={'#/'+to}>{t}</a>)}</nav>)}</div>
   <div className="end"><small>Engagement and creator stats are demonstration data.</small><a className="pill" href="#/create">Add your route ↗</a></div></div></footer>}
 
-function Credits(){return <section className="wrap page"><Head k="TOSDER" t="PHOTO CREDITS.">Photos come from Wikipedia and Wikimedia Commons. Open each file for its author and license.</Head>
- <div className="card board">{Object.entries(pics).map(([n,x])=><a key={n} target="_blank" rel="noreferrer" href={'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(x.file)}><div className="thumb" style={photo(n)}/><div className="name">{n}<small>{x.place} · {x.file.replaceAll('_',' ')}</small></div>↗</a>)}</div></section>}
+function Credits(){return <section className="wrap page"><Head k="TOS DER LENG" t="PHOTO CREDITS.">Photos come from Wikipedia and Wikimedia Commons. Open each file for its author and license.</Head>
+ <div className="card board">{Object.entries(pics).flatMap(([n,x])=>x.alt?[[n,x],[n,x.alt]]:[[n,x]]).map(([n,x])=><a key={n+x.file} target="_blank" rel="noreferrer" href={'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(x.file)}><div className="thumb" style={photo(n)}/><div className="name">{n}<small>{x.place} · {x.file.replaceAll('_',' ')}</small></div>↗</a>)}</div></section>}
 
 function App(){
  const[,setPics]=useState(0);

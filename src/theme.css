@@ -109,3 +109,30 @@ body{overflow-x:clip}
 .ring{left:8px;top:40px;width:130px;height:130px;border-radius:50%;border:2px solid #8cc820}.dots{left:40px;top:26px;width:100px;height:56px;background:radial-gradient(#e9a21f 3px,transparent 4px) 0 0/20px 20px}
 .none{display:grid;grid-template-columns:1fr 1.3fr;gap:18px;align-items:center}.none .ph{height:200px;background-position:center}
 @media(max-width:800px){.belong,.none{grid-template-columns:1fr}.pagoda{height:260px}.belong>div:first-child{padding:24px}}
+
+/* full map: the sticky column must not trap or override the full-screen map */
+.sticky:has(.map.full){position:static}
+.sticky .map.full{position:fixed;inset:0;z-index:2000;margin:0}
+body:has(.map.full){overflow:hidden}
+body:has(.map.full) :is(.nav,.up){display:none}
+/* pagoda photo */
+.pagoda{background:var(--line);min-height:360px}
+.pagoda img{inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.pagoda.drawing img{object-fit:contain;object-position:right bottom}
+.pagoda p{position:absolute;z-index:2;left:14px;right:14px;bottom:12px;margin:0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 14px;border-radius:30px;background:#0e2116cc;color:#fff;font-size:12px;font-weight:600;max-width:none}
+.pagoda p a{color:var(--lime)}
+/* route idea tickets */
+.ideas{align-items:stretch}
+.ticket{display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:var(--card);border:1px solid var(--line);transition:translate .3s,box-shadow .3s}
+.ticket:hover{translate:0 -6px;box-shadow:0 18px 36px #0003}
+.ticket .ticket-photo{height:170px;background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:14px;color:#fff}
+.ticket .ticket-photo small{background:var(--accent);color:#14251a;border-radius:20px;padding:3px 11px;font-weight:600;letter-spacing:.1em;font-size:10px}
+.ticket .ticket-photo span{font-size:12px;font-weight:600}
+.ticket .stub{flex:1;display:flex;flex-direction:column;padding:0 18px 18px;position:relative;border-top:2px dashed var(--accent)}
+.ticket .num{display:flex;align-items:center;gap:10px;margin:12px 0 4px;font:700 11px/1.4 Inter;letter-spacing:.08em}
+.ticket .num strong{font-size:62px;line-height:1;margin:0;-webkit-text-stroke:1px var(--ink)}
+.ticket h3{font-size:20px;margin:6px 0}
+.ticket .stub>p:not(.num){font-size:13px;opacity:.75;margin:0 0 16px}
+.ticket .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.ticket .foot .go{background:var(--accent);color:#14251a}
+@media(max-width:800px){.pagoda{height:300px;min-height:300px}}

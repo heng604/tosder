@@ -6,7 +6,7 @@ export const landmarks={
 'Kampong Chhnang':['Kampong Chhnang (city)','Kampong Chhnang province'],'Kampong Speu':['Kirirom National Park','Phnom Aural'],
 'Kampong Thom':['Sambor Prei Kuk','Kampong Thom (city)'],'Kandal':['Oudong','Kandal province'],'Koh Kong':['Cardamom Mountains','Koh Kong province'],
 'Kratie':['Irrawaddy dolphin','Kratié (town)'],'Oddar Meanchey':['Anlong Veng','Oddar Meanchey province'],'Pailin':['Pailin','Pailin province'],
-'Preah Vihear':['Preah Vihear Temple'],'Prey Veng':['Ba Phnom','Prey Veng (city)'],'Pursat':['Kampong Luong','Pursat'],
+'Preah Vihear':['Preah Vihear Temple','Preah Vihear province'],'Prey Veng':['Ba Phnom','Prey Veng (city)'],'Pursat':['Kampong Luong','Pursat'],
 'Ratanakiri':['Yeak Laom Lake','Ratanakiri province'],'Stung Treng':['Stung Treng','Stung Treng province'],'Svay Rieng':['Svay Rieng','Svay Rieng province'],
 'Takeo':['Phnom Da','Phnom Chisor'],'Tboung Khmum':['Tboung Khmum province','Suong']};
 
@@ -19,4 +19,4 @@ export async function loadPhotos(){
   const pages=Object.fromEntries(Object.values(query.pages).map(p=>[p.title,p]));
   for(const t of titles.slice(i,i+40)){let k=t;for(let n=0;n<3&&step[k];n++)k=step[k];const p=pages[k];
    if(p?.thumbnail&&!/\.svg|map|locator|flag|seal/i.test(p.pageimage))found[t]={url:p.thumbnail.source,file:p.pageimage}}}
- return Object.fromEntries(Object.entries(landmarks).flatMap(([province,list])=>{const t=list.find(x=>found[x]);return t?[[province,{...found[t],place:t}]]:[]}))}
+ return Object.fromEntries(Object.entries(landmarks).flatMap(([province,list])=>{const[t,...rest]=list.filter(x=>found[x]);if(!t)return[];const alt=rest.find(x=>found[x].file!==found[t].file);return[[province,{...found[t],place:t,...(alt&&{alt:{...found[alt],place:alt}})}]]}))}

@@ -1,4 +1,4 @@
-# TosDer
+# Tos Der Leng
 React + Vite + Leaflet. Run: `npm install && npm run dev`.
 Add your photos to `public/photos/` (hero-light.jpg, hero-dark.jpg, signin.jpg, siem-reap.jpg, ...).
 Data is sample data in `src/data.js`. Trips, saved routes and uploaded photos are kept per signed-in account, in this browser only.
