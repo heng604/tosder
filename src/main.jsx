@@ -4,6 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './style.css';
 import map from './map.json';
+import {loadPhotos,landmarks} from './photos';
 import {provinces,cats,mapNames,templates,total} from './data';
 
 const store=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
@@ -11,7 +12,8 @@ function useStored(k,d){const[v,set]=useState(()=>store(k,d));useEffect(()=>{try
 const go=p=>{location.hash=p};
 const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
 // Put photos in public/photos, e.g. public/photos/siem-reap.jpg
-const photo=n=>({backgroundImage:`linear-gradient(#0000 35%,#06170ecc),url(/photos/${n.toLowerCase().replaceAll(' ','-')}.jpg),linear-gradient(150deg,hsl(${hue(n)} 45% 62%),hsl(${hue(n)+50} 40% 22%))`});
+let pics=store('pics',{});
+const photo=n=>({backgroundImage:`linear-gradient(#0000 35%,#06170ecc),url(/photos/${n.toLowerCase().replaceAll(' ','-')}.jpg),${pics[n]?`url("${pics[n].url}"),`:''}linear-gradient(150deg,hsl(${hue(n)} 45% 62%),hsl(${hue(n)+50} 40% 22%))`});
 const count=n=>templates.filter(t=>t.province===n).length;
 const Logo=()=><a className="logo" href="#/"><i>T</i>tosder.</a>;
 
@@ -62,7 +64,7 @@ function Atlas(){
   <small>Click a province on the map to see its details.</small>
   </div>}
 
-const Tiles=({list})=><div className="bento">{list.map((p,i)=><a key={p.name} href={'#/templates?p='+p.name} className="tile" style={photo(p.name)}><em>{p.cat}</em><h3>{p.name}</h3><small>{count(p.name)} templates</small><b>↗</b></a>)}</div>;
+const Tiles=({list})=><div className="bento">{list.map((p,i)=><a key={p.name} href={'#/templates?p='+p.name} className="tile" style={photo(p.name)}><em>{p.cat}</em><h3>{p.name}</h3><small>{landmarks[p.name]?.[0].split(',')[0]} · {count(p.name)} templates</small><b>↗</b></a>)}</div>;
 const Head=({k,t,children})=><div className="head"><small>● {k}</small><h2>{t}</h2>{children&&<p>{children}</p>}</div>;
 
 function Home(){return <>
@@ -183,7 +185,7 @@ const Skeleton=()=><section className="wrap page" aria-busy="true"><div classNam
 
 // [province, x, y in day art, y in night art] on a 1125px-wide image
 const pins=[['Phnom Penh',180,22,93],['Kampot',352,52,122],['Kep',505,68,138],['Siem Reap',708,30,100],['Kratie',869,64,134],['Mondulkiri',996,42,112]];
-const cols={Discover:[['Destinations','explore'],['Travel templates','templates'],['Community','community']],Plan:[['My trips','trips'],['Create a template','create'],['Add a place','add']],TosDer:[['Sign in','signin']]};
+const cols={Discover:[['Destinations','explore'],['Travel templates','templates'],['Community','community']],Plan:[['My trips','trips'],['Create a template','create'],['Add a place','add']],TosDer:[['Photo credits','credits'],['Sign in','signin']]};
 function Footer({dark}){return <footer>
  <div className="scene"><img src={`/footer/${dark?'night':'day'}.jpg`} alt="Landmarks of Cambodia"/>
   {pins.map(([n,x,y,ny])=><a key={n} href={'#/explore?p='+n} aria-label={n} style={{left:x/11.25+'%',top:(dark?ny/250:y/187)*100+'%'}}/>)}</div>
@@ -192,7 +194,12 @@ function Footer({dark}){return <footer>
    {Object.entries(cols).map(([h,l])=><nav key={h}><b>{h.toUpperCase()}</b>{l.map(([t,to])=><a key={to} href={'#/'+to}>{t}</a>)}</nav>)}</div>
   <div className="end"><small>Engagement and creator stats are demonstration data.</small><a className="pill" href="#/create">Add your route ↗</a></div></div></footer>}
 
+function Credits(){return <section className="wrap page"><Head k="TOSDER" t="PHOTO CREDITS.">Photos come from Wikipedia and Wikimedia Commons. Open each file for its author and license.</Head>
+ <div className="card board">{Object.entries(pics).map(([n,x])=><a key={n} target="_blank" rel="noreferrer" href={'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(x.file)}><div className="thumb" style={photo(n)}/><div className="name">{n}<small>{x.place} · {x.file.replaceAll('_',' ')}</small></div>↗</a>)}</div></section>}
+
 function App(){
+ const[,setPics]=useState(0);
+ useEffect(()=>{loadPhotos().then(x=>{pics=x;try{localStorage.setItem('pics',JSON.stringify(x))}catch{}setPics(1)}).catch(()=>{})},[]);
  const[loading,setLoading]=useState(false);
  const[hash,setHash]=useState(location.hash);
  useEffect(()=>{let timer;const f=()=>{clearTimeout(timer);setLoading(true);timer=setTimeout(()=>setLoading(false),350);setHash(location.hash);scrollTo(0,0)};addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[]);
@@ -200,7 +207,7 @@ function App(){
  useEffect(()=>{document.body.dataset.theme=dark?'dark':'light'},[dark]);
  const[path,qs]=hash.slice(2).split('?'),q=new URLSearchParams(qs),[page,id]=path.split('/');
  return <><Header {...{dark,setDark,user,setUser}} path={page}/><main>
-  <div key={hash} className="enter">{loading?<Skeleton/>:page==='explore'?<Explore q={q}/>:page==='templates'?<Templates q={q} extra={extra}/>:page==='t'?<Detail key={id} t={[...templates,...extra].find(t=>t.id===id)} {...{saved,setSaved,trips,setTrips}}/>:page==='community'?<Community extra={extra}/>:page==='signin'?<SignIn setUser={setUser}/>:page==='create'?<Create add={t=>setExtra([...extra,t])}/>:page==='add'?<AddPlace/>:page==='trips'?<Trips {...{trips,saved,extra}}/>:<Home/>}</div></main>
+  <div key={hash} className="enter">{loading?<Skeleton/>:page==='explore'?<Explore q={q}/>:page==='templates'?<Templates q={q} extra={extra}/>:page==='t'?<Detail key={id} t={[...templates,...extra].find(t=>t.id===id)} {...{saved,setSaved,trips,setTrips}}/>:page==='community'?<Community extra={extra}/>:page==='signin'?<SignIn setUser={setUser}/>:page==='create'?<Create add={t=>setExtra([...extra,t])}/>:page==='credits'?<Credits/>:page==='add'?<AddPlace/>:page==='trips'?<Trips {...{trips,saved,extra}}/>:<Home/>}</div></main>
   <Footer dark={dark}/>
   <button className="up btn" onClick={()=>scrollTo({top:0,behavior:'smooth'})} aria-label="Back to top">↑</button></>}
 createRoot(document.getElementById('root')).render(<App/>);
