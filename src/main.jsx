@@ -118,11 +118,16 @@ function Detail({t,saved,setSaved,setTrips,trips}){
   <button className="btn ghost" onClick={()=>setSaved(has?saved.filter(x=>x!==t.id):[...saved,t.id])}>{has?'★ Saved':'☆ Save'}</button></aside></div></section>}
 
 function Community({extra}){
- const all=[...templates,...extra].sort((a,b)=>b.uses-a.uses);
- return <section className="wrap page"><Head k="COMMUNITY" t="ROUTES PEOPLE ACTUALLY USE.">Sample figures for demonstration.</Head>
-  <h2>THE PODIUM.</h2><div className="three">{all.slice(0,3).map((t,i)=><a key={t.id} className="card idea" style={{background:['#c6f95a','#cbb8f6','#ff7d68'][i]}} href={'#/t/'+t.id}><strong>{i+1}</strong><h3>{t.title}</h3>{t.uses} uses</a>)}</div>
-  <div className="card pass"><small>BY THE NUMBERS</small><h2>{all.length} routes · {all.reduce((s,t)=>s+t.uses,0)} uses</h2></div>
-  <table><thead><tr><th>#</th><th>Route</th><th>Province</th><th>Uses</th></tr></thead><tbody>{all.map((t,i)=><tr key={t.id} onClick={()=>go('/t/'+t.id)}><td>{i+1}</td><td>{t.title}</td><td>{t.province}</td><td>{t.uses}</td></tr>)}</tbody></table></section>}
+ const all=[...templates,...extra].sort((a,b)=>b.uses-a.uses),uses=all.reduce((a,t)=>a+t.uses,0),max=Math.max(1,all[0]?.uses||0);
+ const stats=[[all.length,'Published routes'],[uses,'Times used'],[new Set(all.map(t=>t.province)).size,'Provinces covered'],[all.reduce((a,t)=>a+t.stops.length,0),'Stops shared']];
+ return <section className="wrap page">
+  <div className="chero"><div><Head k="COMMUNITY" t="ROUTES PEOPLE ACTUALLY USE.">Plans shared by travelers, ranked by how often they are copied. Figures are sample data.</Head>
+   <div className="row"><a className="btn" href="#/create">Share your route ↗</a><a className="btn ghost" href="#/templates">Browse all</a></div></div>
+   <div className="collage" aria-hidden="true">{['Siem Reap','Kampot','Phnom Penh'].map(n=><div key={n} style={photo(n)}><span>{n}</span></div>)}</div></div>
+  <h2 className="center">The podium</h2><div className="podium">{all.slice(0,3).map((t,i)=><a key={t.id} className={'place p'+(i+1)} href={'#/t/'+t.id}>
+   <div className="shot" style={photo(t.province)}><i>{i===0?'👑':i+1}</i></div><h3>{t.title}</h3><small>{t.province} · by {t.by}</small><div className="block"><strong>{i+1}</strong>{t.uses} uses</div></a>)}</div>
+  <div className="stats">{stats.map(([v,l])=><div key={l}><strong>{v}</strong>{l}</div>)}</div>
+  <div className="card board"><h3>Leaderboard</h3>{all.map((t,i)=><a key={t.id} href={'#/t/'+t.id}><b>{i+1}</b><div className="thumb" style={photo(t.province)}/><div className="name">{t.title}<small>{t.province} · {t.days} {t.days>1?'days':'day'} · ${total(t)}</small></div><div className="bar"><span style={{width:t.uses/max*100+'%'}}/></div><em>{t.uses} uses</em></a>)}</div></section>}
 
 const CLIENT_ID=import.meta.env.VITE_GOOGLE_CLIENT_ID;
 function GoogleButton({onUser}){
@@ -140,12 +145,21 @@ function SignIn({setUser}){const done=n=>{setUser(n);go('/')};return <section cl
  <div className="card login"><h3>Sign in to TosDer</h3><p>Pick up where you left off.</p><GoogleButton onUser={done}/></div></section>}
 
 function AddPlace(){
- const[places,set]=useStored('places',[]);
- return <section className="wrap page"><Head k="PLAN" t="ADD A PLACE."/>
-  <form className="card login" onSubmit={e=>{e.preventDefault();set([...places,{...Object.fromEntries(new FormData(e.target)),id:Date.now()}]);e.target.reset()}}>
-   <input name="name" required placeholder="Place name"/><Dropdown label="Province" name="province" options={names}/><Dropdown label="Category" name="cat" options={cats}/>
-   <input name="image" type="url" placeholder="Photo link (optional)"/><textarea name="note" rows="3" placeholder="Description"/><button className="btn dark">Add place</button></form>
-  <Places list={places} remove={id=>set(places.filter(x=>x.id!==id))}/></section>}
+ const blank={name:'',province:names[0],cat:cats[0],image:'',note:''};
+ const[places,set]=useStored('places',[]),[f,setF]=useState(blank),[done,setDone]=useState('');
+ const up=k=>v=>{setDone('');setF({...f,[k]:v?.target?v.target.value:v})};
+ const submit=e=>{e.preventDefault();if(!f.name.trim())return;set([{...f,id:Date.now()},...places]);setDone(f.name);setF({...blank,province:f.province})};
+ return <section className="wrap page"><Head k="PLAN" t="ADD A PLACE.">Share a spot worth the trip. The card on the right updates as you type.</Head><div className="builder">
+  <form className="card form" onSubmit={submit}>
+   <label>Place name<input required value={f.name} onChange={up('name')} placeholder="Banteay Srei"/></label>
+   <div className="field">Province<Dropdown label="Province" options={names} value={f.province} onChange={up('province')}/></div>
+   <div className="field">Category<div className="row">{cats.map(c=><button type="button" key={c} aria-pressed={f.cat===c} className="pill choice" onClick={()=>up('cat')(c)}>{c}</button>)}</div></div>
+   <label>Photo link (optional)<input type="url" value={f.image} onChange={up('image')} placeholder="https://"/></label>
+   <label>Description<textarea rows="4" maxLength="200" value={f.note} onChange={up('note')} placeholder="What makes it worth visiting?"/><small className="count">{f.note.length}/200</small></label>
+   <button className="btn">Add place +</button>{done&&<p className="ok" role="status">✓ {done} was added.</p>}</form>
+  <aside className="card preview"><div className="cover" style={f.image?{backgroundImage:`linear-gradient(#0000 35%,#06170ecc),url("${f.image}")`,backgroundPosition:'center'}:photo(f.province)}><em>{f.cat}</em><div><small>📍 {f.province}</small><h3>{f.name||'Your place name'}</h3></div></div>
+   <p className="empty">{f.note||'Your description appears here.'}</p></aside></div>
+  <h3 className="mine">Your places ({places.length})</h3>{places.length?<Places list={places} remove={id=>set(places.filter(x=>x.id!==id))}/>:<p className="card empty">No places yet. Your first one will show up here.</p>}</section>}
 const Places=({list,remove})=><div className="three places">{list.map(x=><div key={x.id} className="card">{x.image&&<img src={x.image} alt={x.name}/>}<h3>{x.name}</h3><small>{x.province} · {x.cat}</small><p>{x.note}</p>{remove&&<button className="pill" onClick={()=>remove(x.id)}>Delete</button>}</div>)}</div>;
 
 function Create({add}){
