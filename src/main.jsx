@@ -8,6 +8,8 @@ import map from './map.json';
 import {loadPhotos,landmarks} from './photos';
 import {provinces,cats,mapNames,templates,total,info} from './data';
 import {Gallery,FileButton,shrink} from './gallery';
+import {names,cover,sitePlaces,loadContent} from './content';
+import Admin,{isAdmin} from './admin';
 
 const store=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 function useStored(k,d){const[v,set]=useState(()=>store(k,d));useEffect(()=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},[k,v]);return[v,set]}
@@ -21,7 +23,7 @@ const days=n=>n+(n>1?' days':' day');
 const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
 // Put photos in public/photos, e.g. public/photos/siem-reap.jpg
 let pics=store('pics',{});
-const photo=n=>({backgroundImage:`linear-gradient(#0000 35%,#06170ecc),url(/photos/${n.toLowerCase().replaceAll(' ','-')}.jpg),${pics[n]?`url("${pics[n].url}"),`:''}linear-gradient(150deg,hsl(${hue(n)} 45% 62%),hsl(${hue(n)+50} 40% 22%))`});
+const photo=n=>({backgroundImage:`linear-gradient(#0000 35%,#06170ecc),${cover[n]?`url("${cover[n]}"),`:''}url(/photos/${n.toLowerCase().replaceAll(' ','-')}.jpg),${pics[n]?`url("${pics[n].url}"),`:''}linear-gradient(150deg,hsl(${hue(n)} 45% 62%),hsl(${hue(n)+50} 40% 22%))`});
 // Second view of the same province: public/photos/<name>-2.jpg, then a second landmark, then a close crop
 const photo2=n=>{const own=`url(/photos/${n.toLowerCase().replaceAll(' ','-')}-2.jpg)`,alt=pics[n]?.alt,base=photo(n).backgroundImage;
  return{backgroundImage:alt?`${own},url("${alt.url}"),${base}`:`${own},${base}`,backgroundSize:alt?'cover':'auto,auto 190%,auto 190%,auto',backgroundPosition:'center'}};
@@ -38,7 +40,7 @@ function Header({dark,setDark,path,user,signOut}){
   <nav>{[['explore','Explore'],['templates','Templates'],['community','Community']].map(([p,l])=><a key={p} href={'#/'+p} className={path===p||(p==='templates'&&path==='t')?'on':''}>{l}</a>)}</nav>
   <div className="row"><button className="toggle" role="switch" aria-checked={dark} aria-label="Dark theme" onClick={()=>setDark(!dark)}><span>☀</span><span>☾</span></button>
   <button className="iconbtn" onClick={()=>go('/explore')} aria-label="Search">⌕</button>
-  {user?<><a className="me" href="#/trips">{user.picture?<img src={user.picture} alt="" referrerPolicy="no-referrer"/>:<i>{user.name[0].toUpperCase()}</i>}My trips</a><button className="pill" onClick={signOut}>Sign out</button></>:<><a href="#/signin">Sign in</a><a className="btn" href="#/signin">Join Tos Der Leng ↗</a></>}</div>
+  {isAdmin(user)&&<a href="#/admin">Admin</a>}{user?<><a className="me" href="#/trips">{user.picture?<img src={user.picture} alt="" referrerPolicy="no-referrer"/>:<i>{user.name[0].toUpperCase()}</i>}My trips</a><button className="pill" onClick={signOut}>Sign out</button></>:<><a href="#/signin">Sign in</a><a className="btn" href="#/signin">Join Tos Der Leng ↗</a></>}</div>
  </header>}
 
 const Icon=({d})=><svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={d}/></svg>;
@@ -53,7 +55,6 @@ function Dropdown({options,value,onChange,all,name,label}){
   <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={label} onClick={()=>setOpen(!open)}><span>{v||all}</span><Icon d="M6 9l6 6 6-6"/></button>
   {name&&<input type="hidden" name={name} value={v}/>}
   {open&&<ul role="listbox">{items.map(([k,t])=><li key={t}><button type="button" role="option" aria-selected={k===v} onClick={()=>{setOwn(k);onChange?.(k);close()}}>{t}{k===v&&<Icon d="M5 12l5 5 9-10"/>}</button></li>)}</ul>}</div>}
-const names=provinces.map(p=>p.name);
 
 function Search({init={}}){
  const[f,set]=useState({q:'',p:'',c:'',...init});
@@ -103,7 +104,7 @@ function TripsShowcase(){
 const moodIcons={Temples:'🛕',Beaches:'🏖️',Mountains:'⛰️',Nature:'🌿',Culture:'🎭',Food:'🍜',City:'🏙️',Adventure:'🧭'};
 function PeopleAndMood(){return <section className="wrap home"><div className="between end-align"><Head k="DISCOVER BY STYLE" t="PLAN BY PEOPLE AND MOOD."/><a className="more-link" href="#/explore">Find more ideas <b>↗</b></a></div>
  <div className="people-mood"><a className="went" href="#/community"><span className="tag">◎ COMMUNITY FIRST</span><h3>GO WHERE THE COMMUNITY WENT.</h3><p>No ads, no algorithm. These are the routes travelers copied most.</p><div className="between"><span><strong>{String(templates.length).padStart(2,'0')}</strong>PUBLISHED ROUTES</span><b className="go">→</b></div></a>
-  <div className="card moods"><h3>Choose a mood</h3><p>Pick a category and see the provinces that match it.</p><div className="row">{cats.map(c=><a key={c} className="pill" href={'#/explore?c='+c}><span aria-hidden="true">{moodIcons[c]}</span> {c}</a>)}</div></div>
+  <div className="card moods"><h3>Choose a mood</h3><p>Pick a category and see the provinces that match it.</p><div className="row">{cats.map(c=><a key={c} className="pill" href={'#/explore?c='+c}><span aria-hidden="true">{moodIcons[c]||'📌'}</span> {c}</a>)}</div></div>
   <a className="polaroid2" href="#/explore?p=Kampot"><div style={photo('Kampot')}/><h3>Take the long way.</h3><small>Cambodia, beyond the temples.</small></a></div></section>}
 
 const ideas=[
@@ -146,8 +147,8 @@ function Explore({q}){
  const{places}=useContext(Account);
  const t=(q.get('q')||'').toLowerCase(),p=q.get('p'),c=q.get('c');
  const list=provinces.filter(x=>x.name.toLowerCase().includes(t)&&(!p||x.name===p)&&(!c||x.cat===c));
- return <><section className="top"><div className="wrap between end-align"><div><Crumb here="Explore"/><Head k="THE ATLAS · CAMBODIA" t="START WITH A" o="PROVINCE.">All 25 provinces. Pick one, then find a route that passes through it.</Head></div>
-   <div className="badge25"><div><strong>25</strong>PROVINCES</div><p><span className="km">រីករាយក្នុងការធ្វើដំណើរកំសាន្ត</span><br/>Pick a place. Find the route.<br/>Make it yours.</p></div></div></section>
+ return <><section className="top"><div className="wrap between end-align"><div><Crumb here="Explore"/><Head k="THE ATLAS · CAMBODIA" t="START WITH A" o="PROVINCE.">All {provinces.length} provinces. Pick one, then find a route that passes through it.</Head></div>
+   <div className="badge25"><div><strong>{provinces.length}</strong>PROVINCES</div><p><span className="km">រីករាយក្នុងការធ្វើដំណើរកំសាន្ត</span><br/>Pick a place. Find the route.<br/>Make it yours.</p></div></div></section>
   <section className="wrap lift"><Search key={q+''} init={Object.fromEntries(q)}/>
   <div className="between"><p><b className="big">{list.length}</b> destinations · <a href="#/add">+ Add a place</a></p><a className="more-link" href="#/templates">Browse all templates <b>↗</b></a></div>
   <Places list={places.filter(x=>x.name.toLowerCase().includes(t)&&(!p||x.province===p)&&(!c||x.cat===c))}/>
@@ -232,7 +233,7 @@ function GoogleButton({onUser}){
  useEffect(()=>{if(!CLIENT_ID)return;
   const start=()=>{google.accounts.id.initialize({client_id:CLIENT_ID,callback:r=>{
     const b=atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'));
-    const u=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));onUser({id:'google:'+u.sub,name:u.name||u.email,picture:u.picture})}});
+    const u=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));onUser({id:'google:'+u.sub,name:u.name||u.email,email:u.email_verified?u.email:undefined,picture:u.picture})}});
    google.accounts.id.renderButton(el.current,{theme:'outline',size:'large',width:300,text:'continue_with'})};
   if(window.google?.accounts)return start();
   const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=start;document.head.appendChild(sc);
@@ -250,14 +251,14 @@ function SignIn({signIn}){return <section className="auth"><div className="art">
   <div className="panel"><small className="eyebrow">● YOUR TOS DER LENG ACCOUNT</small><div className="card login"><h3>Sign in to Tos Der Leng</h3><p>Pick up where you left off.</p><GoogleButton onUser={signIn}/></div><a href="#/">← Back to Tos Der Leng</a></div></section>}
 
 function AddPlace(){
- const{user,places,savePlaces,removePlace}=useContext(Account);
+ const{user,places,local,savePlaces}=useContext(Account);
  const blank={name:'',province:names[0],cat:cats[0],images:[],note:''};
  const[f,setF]=useState(blank),[done,setDone]=useState(''),[link,setLink]=useState(''),[err,setErr]=useState('');
  const push=urls=>setF(x=>({...x,images:[...x.images,...urls].slice(0,6)}));
  const addLink=()=>{if(/^https?:\/\/\S+$/i.test(link.trim())){push([link.trim()]);setLink('');setErr('')}else setErr('Enter a full link starting with https://')};
  const upload=async files=>{setErr('');try{push(await Promise.all(files.map(shrink)))}catch{setErr('That file could not be read as a photo.')}};
  const up=k=>v=>{setDone('');setF({...f,[k]:v?.target?v.target.value:v})};
- const submit=e=>{e.preventDefault();if(!user||!f.name.trim())return;if(!savePlaces([{...f,id:Date.now(),owner:user.id},...places]))return setErr('Browser storage is full. Use fewer photos or delete an old place.');setErr('');setDone(f.name);setF({...blank,province:f.province})};
+ const submit=e=>{e.preventDefault();if(!user||!f.name.trim())return;if(!savePlaces([{...f,id:Date.now(),owner:user.id},...local]))return setErr('Browser storage is full. Use fewer photos or delete an old place.');setErr('');setDone(f.name);setF({...blank,province:f.province})};
  if(!user)return <section className="wrap page"><Head k="PLAN" t="ADD A PLACE."/><div className="card gate"><h3>Sign in to add a place</h3><p>Your places belong to your account, and only you can delete them.</p><a className="btn" href="#/signin">Sign in ↗</a></div></section>;
  const own=places.filter(x=>x.owner===user.id);
  return <section className="wrap page"><Head k="PLAN" t="ADD A PLACE.">Share a spot worth the trip. The card on the right updates as you type.</Head><div className="builder">
@@ -316,7 +317,7 @@ const cols={Discover:[['Destinations','explore'],['Travel templates','templates'
 function Footer({dark}){return <footer>
  <div className="scene"><img src={`/footer/${dark?'night':'day'}.jpg`} alt="Landmarks of Cambodia"/>
   {pins.map(([n,x,y,ny])=><a key={n} href={'#/explore?p='+n} aria-label={n} style={{left:x/11.25+'%',top:(dark?ny/250:y/187)*100+'%'}}/>)}</div>
- <div className="inner"><div className="stat"><svg viewBox={`-5 -5 610 ${map.h+10}`} aria-hidden="true">{map.p.map(m=><path key={m.n} d={m.d}/>)}</svg><div><strong>25</strong>Provinces<br/>of Cambodia</div></div>
+ <div className="inner"><div className="stat"><svg viewBox={`-5 -5 610 ${map.h+10}`} aria-hidden="true">{map.p.map(m=><path key={m.n} d={m.d}/>)}</svg><div><strong>{provinces.length}</strong>Provinces<br/>of Cambodia</div></div>
   <div className="cols"><div><Logo/><p>Discover Cambodia through travel plans created by real travelers.<br/>Explore, customize, and make every journey your own.</p><p className="km">រីករាយក្នុងការធ្វើដំណើរកំសាន្ត<br/><small>DISCOVER CAMBODIA. TRAVEL TOGETHER.</small></p></div>
    {Object.entries(cols).map(([h,l])=><nav key={h}><b>{h.toUpperCase()}</b>{l.map(([t,to])=><a key={to} href={'#/'+to}>{t}</a>)}</nav>)}</div>
   <div className="end"><small>Engagement and creator stats are demonstration data.</small><a className="pill" href="#/create">Add your route ↗</a></div></div></footer>}
@@ -346,17 +347,20 @@ function App(){
  const signIn=u=>{setUser(u);const p=pending.current;pending.current=null;
   if(p){write(u.id,m=>({[p.kind]:m[p.kind].includes(p.item)?m[p.kind]:[...m[p.kind],p.item]}));location.hash=p.back}else go('/trips')};
  const[places,setPlaces]=useStored('places',[]);
+ const allPlaces=[...sitePlaces,...places.filter(x=>!sitePlaces.some(y=>y.id===x.id))];
+ const[,setVersion]=useState(0);
  const savePlaces=list=>{if(!fits('places',list))return false;setPlaces(list);return true};
  // Only the account that added a place can delete it
  const removePlace=id=>{const x=places.find(y=>y.id===id);if(!user||x?.owner!==user.id)return;savePlaces(places.filter(y=>y.id!==id));
   setData(d=>Object.fromEntries(Object.entries(d).map(([k,m])=>[k,{...m,places:(m.places||[]).filter(y=>y!==id)}])))};
- const account={user,mine,toggle,addPhotos,removePhoto,places,savePlaces,removePlace};
+ const account={user,mine,toggle,addPhotos,removePhoto,places:allPlaces,local:places,savePlaces,removePlace};
+ const added=extra.filter(x=>!templates.some(y=>y.id===x.id));
  useEffect(()=>{if(hash!=='#/signin'&&!user)pending.current=null},[hash]);
  useEffect(()=>{document.body.dataset.theme=dark?'dark':'light'},[dark]);
  const[path,qs]=hash.slice(2).split('?'),q=new URLSearchParams(qs),[page,id]=path.split('/');
- const auth=page==='signin';
+ const auth=page==='signin',admin=page==='admin';
  return <Account.Provider value={account}>{!auth&&<Header {...{dark,setDark,user}} signOut={()=>{setUser(null);go('/')}} path={page}/>}<main>
-  <div key={hash} className="enter">{loading?<Skeleton/>:page==='explore'?<Explore q={q}/>:page==='templates'?<Templates q={q} extra={extra}/>:page==='t'?<Detail key={id} extra={extra} t={[...templates,...extra].find(t=>t.id===id)}/>:page==='community'?<Community extra={extra}/>:page==='signin'?<SignIn signIn={signIn}/>:page==='create'?<Create initial={q.get('p')} add={t=>setExtra([...extra,t])}/>:page==='credits'?<Credits/>:page==='add'?<AddPlace/>:page==='trips'?<Trips extra={extra}/>:<Home/>}</div></main>
-  {!auth&&<Footer dark={dark}/>}
+  <div key={hash} className="enter">{loading?<Skeleton/>:admin?<Admin user={user} extra={extra} setExtra={setExtra} local={places} setLocal={savePlaces} data={data} setData={setData} changed={()=>setVersion(v=>v+1)}/>:page==='explore'?<Explore q={q}/>:page==='templates'?<Templates q={q} extra={added}/>:page==='t'?<Detail key={id} extra={added} t={[...templates,...added].find(t=>t.id===id)}/>:page==='community'?<Community extra={added}/>:page==='signin'?<SignIn signIn={signIn}/>:page==='create'?<Create initial={q.get('p')} add={t=>setExtra([...extra,t])}/>:page==='credits'?<Credits/>:page==='add'?<AddPlace/>:page==='trips'?<Trips extra={added}/>:<Home/>}</div></main>
+  {!auth&&!admin&&<Footer dark={dark}/>}
   <button className="up btn" onClick={()=>scrollTo({top:0,behavior:'smooth'})} aria-label="Back to top">↑</button></Account.Provider>}
-createRoot(document.getElementById('root')).render(<App/>);
+loadContent().then(()=>createRoot(document.getElementById('root')).render(<App/>));
