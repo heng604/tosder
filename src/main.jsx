@@ -94,14 +94,19 @@ function Templates({q,extra}){
   {!list.length&&<a className="btn" href="#/create">Create the first one</a>}</section>}
 
 function RouteMap({stops,active}){
- const el=useRef(),m=useRef();const[full,setFull]=useState(false);
- useEffect(()=>{const mp=m.current=L.map(el.current);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(mp);
+ const el=useRef(),m=useRef(),marks=useRef([]);const[full,setFull]=useState(false);
+ const n=stops.filter(s=>s.lat).length;
+ useEffect(()=>{const mp=m.current=L.map(el.current,{zoomControl:false});L.control.zoom({position:'bottomright'}).addTo(mp);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(mp);
   const pts=stops.filter(s=>s.lat).map(s=>[s.lat,s.lng]);
-  if(pts.length){L.polyline(pts,{color:'#8cc820',weight:3}).addTo(mp);pts.forEach((x,i)=>L.marker(x,{icon:L.divIcon({className:'pin',html:i+1})}).addTo(mp));mp.fitBounds(pts,{padding:[30,30]})}else mp.setView([12.6,105],7);
+  marks.current=stops.map((s,i)=>s.lat&&L.marker([s.lat,s.lng],{icon:L.divIcon({className:'pin',html:`<span><em>${i+1}</em></span>`,iconSize:[30,30]})}).addTo(mp));
+  if(pts.length){L.polyline(pts,{color:'#193524',weight:7,opacity:.85}).addTo(mp);L.polyline(pts,{color:'#c6f95a',weight:3,dashArray:'8 8'}).addTo(mp);mp.fitBounds(pts,{padding:[40,40]})}else mp.setView([12.6,105],7);
   return()=>mp.remove()},[stops]);
- useEffect(()=>{const s=stops[active];if(s?.lat)m.current.panTo([s.lat,s.lng])},[active,stops]);
+ useEffect(()=>{marks.current.forEach((k,i)=>{if(!k)return;k.getElement().classList.toggle('on',i===active);k.setZIndexOffset(i===active?1000:0)});const s=stops[active];if(s?.lat)m.current.panTo([s.lat,s.lng])},[active,stops]);
  useEffect(()=>{m.current.invalidateSize()},[full]);
- return <div className={'map '+(full?'full':'')}><div ref={el}/><button className="pill" onClick={()=>setFull(!full)}>{full?'× Close':'⛶ Full map'}</button></div>}
+ return <div className={'card map '+(full?'full':'')}>
+  <div className="maphead"><div><b>Route map</b><small>{n} of {stops.length} stops plotted</small></div><button className="pill" onClick={()=>setFull(!full)}>{full?'× Close':'⛶ Full map'}</button></div>
+  <div className="canvas" ref={el}/><p className="now"><i>{active+1}</i>{stops[active]?.name}</p></div>}
 
 function Detail({t,saved,setSaved,setTrips,trips}){
  const[a,setA]=useState(0);if(!t)return <section className="wrap page"><h2>Route not found.</h2></section>;
@@ -143,8 +148,20 @@ function AddPlace(){
   <Places list={places} remove={id=>set(places.filter(x=>x.id!==id))}/></section>}
 const Places=({list,remove})=><div className="three places">{list.map(x=><div key={x.id} className="card">{x.image&&<img src={x.image} alt={x.name}/>}<h3>{x.name}</h3><small>{x.province} · {x.cat}</small><p>{x.note}</p>{remove&&<button className="pill" onClick={()=>remove(x.id)}>Delete</button>}</div>)}</div>;
 
-function Create({add}){return <section className="wrap page"><Head k="PLAN" t="CREATE A TEMPLATE."/><form className="card login" onSubmit={e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),id='u'+Date.now();add({id,title:f.title,province:f.province,days:+f.days,by:'You',uses:0,stops:f.stops.split('\n').filter(Boolean).map(n=>({name:n,time:'Any time',type:'Stop',place:f.province,price:0,note:''}))});go('/t/'+id)}}>
- <input name="title" required placeholder="Route title"/><Dropdown label="Province" name="province" options={names}/><input name="days" type="number" min="1" defaultValue="1"/><textarea name="stops" required rows="5" placeholder="One stop per line"/><button className="btn dark">Publish</button></form></section>}
+function Create({add}){
+ const[title,setTitle]=useState(''),[province,setProvince]=useState(names[0]),[days,setDays]=useState(1),[text,setText]=useState('');
+ const stops=text.split('\n').filter(l=>l.trim()).map(l=>{const[name,price]=l.split('|');return{name:name.trim(),price:Math.max(0,+price||0),time:'Any time',type:'Stop',place:province,note:''}});
+ const submit=e=>{e.preventDefault();if(!stops.length)return;const id='u'+Date.now();add({id,title:title.trim()||'My route',province,days,by:'You',uses:0,stops});go('/t/'+id)};
+ return <section className="wrap page"><Head k="PLAN" t="CREATE A TEMPLATE.">Your route preview updates as you type.</Head><div className="builder">
+  <form className="card form" onSubmit={submit}>
+   <label>Route title<input required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Temples and street food"/></label>
+   <div className="two"><div className="field">Province<Dropdown label="Province" options={names} value={province} onChange={setProvince}/></div>
+    <div className="field">Days<div className="step"><button type="button" aria-label="Fewer days" onClick={()=>setDays(Math.max(1,days-1))}>−</button><b>{days}</b><button type="button" aria-label="More days" onClick={()=>setDays(Math.min(30,days+1))}>+</button></div></div></div>
+   <label>Stops<textarea required rows="6" value={text} onChange={e=>setText(e.target.value)} placeholder={'One stop per line, price optional\nAngkor Wat | 37\nOld Market | 5'}/></label>
+   <button className="btn" disabled={!stops.length}>Publish route ↗</button></form>
+  <aside className="card preview"><div className="cover" style={photo(province)}><em>{days} {days>1?'days':'day'}</em><div><small>📍 {province}</small><h3>{title||'Your route title'}</h3></div></div>
+   {stops.length?<ol className="line">{stops.map((x,i)=><li key={i}><i>{i+1}</i>{x.name}<span>{x.price?'$'+x.price:'Free'}</span></li>)}</ol>:<p className="empty">Add your first stop to see it here.</p>}
+   <div className="sum"><span>{stops.length} stops</span><b>${total({stops})}</b></div></aside></div></section>}
 
 function Trips({trips,saved,extra}){const all=[...templates,...extra];return <section className="wrap page"><Head k="PLAN" t="MY TRIPS."/>{[['In my trips',trips],['Saved',saved]].map(([l,ids])=><div key={l}><h3>{l}</h3>{ids.length?ids.map(i=>{const t=all.find(x=>x.id===i);return t&&<p key={i}><a href={'#/t/'+i}>{t.title} ↗</a></p>}):<p>Nothing yet. <a href="#/templates">Browse templates</a></p>}</div>)}</section>}
 
