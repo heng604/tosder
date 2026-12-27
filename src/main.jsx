@@ -33,11 +33,13 @@ function Search({init={}}){
   <select value={f.c} onChange={up('c')}><option value="">All categories</option>{cats.map(c=><option key={c}>{c}</option>)}</select>
   <button className="btn">Search →</button></div></form>}
 
+// Moves crowded labels apart [x, y]
+const nudge={'Phnom Penh':[-14,-7],'Kandal':[14,13],'Kep':[6,13],'Preah Sihanouk':[-8,0]};
 function Atlas(){
  const[sel,set]=useState(null);const p=provinces.find(x=>x.name===sel),at=map.p.find(m=>(mapNames[m.n]||m.n)===sel);
  const pos=at&&{left:(at.x+5)/610*100+'%',top:(at.y+5)/(map.h+10)*100+'%'};
  return <div className="atlas"><div className="stage"><svg viewBox={`-5 -5 610 ${map.h+10}`}>
-  {map.p.map(m=>{const n=mapNames[m.n]||m.n;return <g key={m.n} onClick={()=>set(n)} className={sel===n?'on':''} tabIndex="0" onKeyDown={e=>e.key==='Enter'&&set(n)}><path d={m.d}/><text x={m.x} y={m.y}>{n}</text></g>})}</svg>
+  {map.p.map(m=>{const n=mapNames[m.n]||m.n;return <g key={m.n} onClick={()=>set(n)} className={sel===n?'on':''} tabIndex="0" onKeyDown={e=>e.key==='Enter'&&set(n)}><path d={m.d}/><text x={m.x+(nudge[n]?.[0]||0)} y={m.y+(nudge[n]?.[1]||0)}>{n}</text></g>})}</svg>
   {p&&<div className={'card pop'+(at.x>330?' flip':'')+(at.y>map.h/2?' low':'')} style={pos}><button className="x" aria-label="Close" onClick={()=>set(null)}>×</button><div className="ph" style={photo(p.name)}/>
    <h3>{p.name}</h3><p>{p.cat} · {count(p.name)} templates · {store('places',[]).filter(x=>x.province===p.name).length} places</p>
    <a className="btn" href={'#/explore?p='+p.name}>Explore ↗</a> <a href={'#/templates?p='+p.name}>Browse</a></div>}</div>
@@ -132,6 +134,17 @@ function Trips({trips,saved,extra}){const all=[...templates,...extra];return <se
 
 const Skeleton=()=><section className="wrap page" aria-busy="true"><div className="bento">{[0,1,2,3,4].map(i=><div key={i} className="tile sk"/>)}</div></section>;
 
+// [province, x, y in day art, y in night art] on a 1125px-wide image
+const pins=[['Phnom Penh',180,22,93],['Kampot',352,52,122],['Kep',505,68,138],['Siem Reap',708,30,100],['Kratie',869,64,134],['Mondulkiri',996,42,112]];
+const cols={Discover:[['Destinations','explore'],['Travel templates','templates'],['Community','community']],Plan:[['My trips','trips'],['Create a template','create'],['Add a place','add']],TosDer:[['Sign in','signin']]};
+function Footer({dark}){return <footer>
+ <div className="scene"><img src={`/footer/${dark?'night':'day'}.jpg`} alt="Landmarks of Cambodia"/>
+  {pins.map(([n,x,y,ny])=><a key={n} href={'#/explore?p='+n} aria-label={n} style={{left:x/11.25+'%',top:(dark?ny/250:y/187)*100+'%'}}/>)}</div>
+ <div className="inner"><div className="stat"><svg viewBox={`-5 -5 610 ${map.h+10}`} aria-hidden="true">{map.p.map(m=><path key={m.n} d={m.d}/>)}</svg><div><strong>25</strong>Provinces<br/>of Cambodia</div></div>
+  <div className="cols"><div><Logo/><p>Discover Cambodia through travel plans created by real travelers.<br/>Explore, customize, and make every journey your own.</p><p className="km">រីករាយក្នុងការធ្វើដំណើរកំសាន្ត<br/><small>DISCOVER CAMBODIA. TRAVEL TOGETHER.</small></p></div>
+   {Object.entries(cols).map(([h,l])=><nav key={h}><b>{h.toUpperCase()}</b>{l.map(([t,to])=><a key={to} href={'#/'+to}>{t}</a>)}</nav>)}</div>
+  <div className="end"><small>Engagement and creator stats are demonstration data.</small><a className="pill" href="#/create">Add your route ↗</a></div></div></footer>}
+
 function App(){
  const[loading,setLoading]=useState(false);
  const[hash,setHash]=useState(location.hash);
@@ -141,6 +154,6 @@ function App(){
  const[path,qs]=hash.slice(2).split('?'),q=new URLSearchParams(qs),[page,id]=path.split('/');
  return <><Header {...{dark,setDark,user,setUser}} path={page}/><main>
   <div key={hash} className="enter">{loading?<Skeleton/>:page==='explore'?<Explore q={q}/>:page==='templates'?<Templates q={q} extra={extra}/>:page==='t'?<Detail key={id} t={[...templates,...extra].find(t=>t.id===id)} {...{saved,setSaved,trips,setTrips}}/>:page==='community'?<Community extra={extra}/>:page==='signin'?<SignIn setUser={setUser}/>:page==='create'?<Create add={t=>setExtra([...extra,t])}/>:page==='add'?<AddPlace/>:page==='trips'?<Trips {...{trips,saved,extra}}/>:<Home/>}</div></main>
-  <footer><div className="scene">{['Phnom Penh','Kep','Siem Reap','Kratie','Mondulkiri'].map(n=><a key={n} style={photo(n)} href={'#/explore?p='+n}><span>📍 {n}</span></a>)}</div><div className="stat"><strong>25</strong> Provinces of Cambodia</div><div className="row"><Logo/><a href="#/explore">Destinations</a><a href="#/templates">Travel templates</a><a href="#/community">Community</a><a href="#/trips">My trips</a><a href="#/create">Create a template</a><a href="#/add">Add a place</a></div><p className="km">ស្វែងរកកម្ពុជា · Discover Cambodia. Travel together.</p></footer>
+  <Footer dark={dark}/>
   <button className="up btn" onClick={()=>scrollTo({top:0,behavior:'smooth'})} aria-label="Back to top">↑</button></>}
 createRoot(document.getElementById('root')).render(<App/>);
