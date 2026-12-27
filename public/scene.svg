@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMax slice">
+<path fill="#4f7a45" opacity=".22" d="M0 300q120-90 260-40t300-20 320 20 330-50 390 30v180H0z"/>
+<g fill="#24492c" opacity=".34">
+<path d="M930 340v-40h40v-30h25v-25h15l5-45 15-30 15 30 5 45h15v-35l5-60 22-45 22 45 5 60v35h15l5-45 15-30 15 30 5 45h15v25h25v30h40v40z"/>
+<g id="p"><path d="M1420 350l6-150h6l4 150z"/><path d="M1429 200q-45-35-70 5 35-12 66 2-50-2-52 40 22-30 56-33-22 20-14 48 4-30 20-45 16 15 20 45 8-28-14-48 34 3 56 33-2-42-52-40 31-14 66-2-25-40-70-5z"/></g>
+<use href="#p" transform="translate(-460 80) scale(1.0 .82)"/><use href="#p" transform="translate(80 40) scale(1 .9)"/><use href="#p" transform="translate(-1360 110) scale(1 .75)"/>
+</g>
+<path fill="#1c3b24" opacity=".65" d="M0 345q200-35 420 0t420-5 420 10 340-15v85H0z"/>
+</svg>
