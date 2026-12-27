@@ -67,14 +67,14 @@ function Search({init={}}){
 // Moves crowded labels apart [x, y]
 const nudge={'Kampong Speu':[-9,-2],'Phnom Penh':[-9,-7],'Kandal':[14,13],'Kep':[6,13],'Preah Sihanouk':[-8,0]};
 function Atlas(){
- const[sel,set]=useState(null);const p=provinces.find(x=>x.name===sel),at=map.p.find(m=>(mapNames[m.n]||m.n)===sel);
+ const{places}=useContext(Account);const[sel,set]=useState(null);const p=provinces.find(x=>x.name===sel),at=map.p.find(m=>(mapNames[m.n]||m.n)===sel);
  const pos=at&&{left:(at.x+5)/610*100+'%',top:(at.y+5)/(map.h+10)*100+'%'};
  return <div className="atlas"><div className="stage"><svg viewBox={`-5 -5 610 ${map.h+10}`}>
   {map.p.map(m=>{const n=mapNames[m.n]||m.n;return <g key={m.n} onClick={()=>set(n)} className={sel===n?'on':''} tabIndex="0" onKeyDown={e=>e.key==='Enter'&&set(n)}><path d={m.d}/><text x={m.x+(nudge[n]?.[0]||0)} y={m.y+(nudge[n]?.[1]||0)}>{n}</text></g>})}</svg>
   {p&&<div className={'card pop'+(at.x>330?' flip':'')+(at.y>map.h/2?' low':'')} style={pos}><button className="x" aria-label="Close" onClick={()=>set(null)}><Icon d="M7 7l10 10M17 7L7 17"/></button>
    <div className="ph" style={photo(p.name)}><em>{info[p.name][1]}</em></div>
    <h3><Icon d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4"/>{p.name}</h3><small className="km">{info[p.name][0]}</small><p className="desc">{info[p.name][2]}</p>
-   <dl><div><dt>Templates</dt><dd>{count(p.name)}</dd></div><div><dt>Places</dt><dd>{store('places',[]).filter(x=>x.province===p.name).length}</dd></div><div><dt>Uses</dt><dd>{templates.filter(t=>t.province===p.name).reduce((a,t)=>a+t.uses,0)}</dd></div></dl>
+   <dl><div><dt>Templates</dt><dd>{count(p.name)}</dd></div><div><dt>Places</dt><dd>{places.filter(x=>x.province===p.name).length}</dd></div><div><dt>Uses</dt><dd>{templates.filter(t=>t.province===p.name).reduce((a,t)=>a+t.uses,0)}</dd></div></dl>
    <div className="acts"><a className="btn" href={'#/explore?p='+p.name}>Explore ↗</a><a className="btn ghost" href={'#/templates?p='+p.name}>Browse</a></div></div>}</div>
   <small>Click a province on the map to see its details.</small>
   </div>}
@@ -143,13 +143,14 @@ function Home(){return <>
   <div className="row"><a className="btn dark arrowed" href="#/create">Create a template <b>↗</b></a><a className="btn ghost" href="#/templates">Start with a route</a></div></div><Pagoda/></div></section></>}
 
 function Explore({q}){
+ const{places}=useContext(Account);
  const t=(q.get('q')||'').toLowerCase(),p=q.get('p'),c=q.get('c');
  const list=provinces.filter(x=>x.name.toLowerCase().includes(t)&&(!p||x.name===p)&&(!c||x.cat===c));
  return <><section className="top"><div className="wrap between end-align"><div><Crumb here="Explore"/><Head k="THE ATLAS · CAMBODIA" t="START WITH A" o="PROVINCE.">All 25 provinces. Pick one, then find a route that passes through it.</Head></div>
    <div className="badge25"><div><strong>25</strong>PROVINCES</div><p><span className="km">រីករាយក្នុងការធ្វើដំណើរកំសាន្ត</span><br/>Pick a place. Find the route.<br/>Make it yours.</p></div></div></section>
   <section className="wrap lift"><Search key={q+''} init={Object.fromEntries(q)}/>
   <div className="between"><p><b className="big">{list.length}</b> destinations · <a href="#/add">+ Add a place</a></p><a className="more-link" href="#/templates">Browse all templates <b>↗</b></a></div>
-  <Places list={store('places',[]).filter(x=>x.name.toLowerCase().includes(t)&&(!p||x.province===p)&&(!c||x.cat===c))}/>
+  <Places list={places.filter(x=>x.name.toLowerCase().includes(t)&&(!p||x.province===p)&&(!c||x.cat===c))}/>
   {list.length?<Tiles list={list} featured={list.length>4}/>:<p className="card empty">No match. <a href="#/explore">Clear filters</a></p>}
   <Banner to="#/templates" cta="Browse templates" stops={['Siem Reap','Phnom Penh','Kampot']} k="THE ROUTE LIBRARY" a="FIND" b="A ROUTE." note="Community itineraries with days, stops and budgets."/></section></>}
 
@@ -249,14 +250,16 @@ function SignIn({signIn}){return <section className="auth"><div className="art">
   <div className="panel"><small className="eyebrow">● YOUR TOS DER LENG ACCOUNT</small><div className="card login"><h3>Sign in to Tos Der Leng</h3><p>Pick up where you left off.</p><GoogleButton onUser={signIn}/></div><a href="#/">← Back to Tos Der Leng</a></div></section>}
 
 function AddPlace(){
+ const{user,places,savePlaces,removePlace}=useContext(Account);
  const blank={name:'',province:names[0],cat:cats[0],images:[],note:''};
- const[places,set]=useState(()=>store('places',[])),[f,setF]=useState(blank),[done,setDone]=useState(''),[link,setLink]=useState(''),[err,setErr]=useState('');
- const save=list=>{if(!fits('places',list))return false;set(list);return true};
+ const[f,setF]=useState(blank),[done,setDone]=useState(''),[link,setLink]=useState(''),[err,setErr]=useState('');
  const push=urls=>setF(x=>({...x,images:[...x.images,...urls].slice(0,6)}));
  const addLink=()=>{if(/^https?:\/\/\S+$/i.test(link.trim())){push([link.trim()]);setLink('');setErr('')}else setErr('Enter a full link starting with https://')};
  const upload=async files=>{setErr('');try{push(await Promise.all(files.map(shrink)))}catch{setErr('That file could not be read as a photo.')}};
  const up=k=>v=>{setDone('');setF({...f,[k]:v?.target?v.target.value:v})};
- const submit=e=>{e.preventDefault();if(!f.name.trim())return;if(!save([{...f,id:Date.now()},...places]))return setErr('Browser storage is full. Use fewer photos or delete an old place.');setErr('');setDone(f.name);setF({...blank,province:f.province})};
+ const submit=e=>{e.preventDefault();if(!user||!f.name.trim())return;if(!savePlaces([{...f,id:Date.now(),owner:user.id},...places]))return setErr('Browser storage is full. Use fewer photos or delete an old place.');setErr('');setDone(f.name);setF({...blank,province:f.province})};
+ if(!user)return <section className="wrap page"><Head k="PLAN" t="ADD A PLACE."/><div className="card gate"><h3>Sign in to add a place</h3><p>Your places belong to your account, and only you can delete them.</p><a className="btn" href="#/signin">Sign in ↗</a></div></section>;
+ const own=places.filter(x=>x.owner===user.id);
  return <section className="wrap page"><Head k="PLAN" t="ADD A PLACE.">Share a spot worth the trip. The card on the right updates as you type.</Head><div className="builder">
   <form className="card form" onSubmit={submit}>
    <label>Place name<input required value={f.name} onChange={up('name')} placeholder="Banteay Srei"/></label>
@@ -268,11 +271,11 @@ function AddPlace(){
    <button className="btn">Add place +</button>{done&&<p className="ok" role="status">✓ {done} was added.</p>}</form>
   <aside className="card preview"><div className="cover" style={f.images[0]?{backgroundImage:`linear-gradient(#0000 35%,#06170ecc),url("${f.images[0]}")`,backgroundPosition:'center'}:photo(f.province)}><em>{f.cat}</em><div><small>📍 {f.province}</small><h3>{f.name||'Your place name'}</h3></div></div>
    <p className="empty">{f.note||'Your description appears here.'}</p></aside></div>
-  <h3 className="mine">Your places ({places.length})</h3>{places.length?<Places list={places} remove={id=>save(places.filter(x=>x.id!==id))}/>:<p className="card empty">No places yet. Your first one will show up here.</p>}</section>}
-function Places({list,remove}){
- const{mine,toggle}=useContext(Account);
+  <h3 className="mine">Your places ({own.length})</h3>{own.length?<Places list={own}/>:<p className="card empty">No places yet. Your first one will show up here.</p>}</section>}
+function Places({list}){
+ const{user,mine,toggle,removePlace}=useContext(Account);
  return <div className="three places">{list.map(x=>{const added=mine.places.includes(x.id);return <div key={x.id} className="card stop"><Gallery title={x.name} own={images(x)} fallback={photo(x.province)}/>
-  <div className="info"><h3>{x.name}</h3><small>{x.province} · {x.cat}</small><p>{x.note}</p><div className="row"><button className={added?'pill':'btn'} onClick={()=>toggle('places',x.id)}>{added?'✓ In My trips (remove)':'+ Add to my trip'}</button>{remove&&<button className="pill" onClick={()=>remove(x.id)}>Delete</button>}</div></div></div>})}</div>}
+  <div className="info"><h3>{x.name}</h3><small>{x.province} · {x.cat}</small><p>{x.note}</p><div className="row"><button className={added?'pill':'btn'} onClick={()=>toggle('places',x.id)}>{added?'✓ In My trips (remove)':'+ Add to my trip'}</button>{user&&x.owner===user.id&&<button type="button" className="pill" onClick={()=>{if(confirm('Delete "'+x.name+'"?'))removePlace(x.id)}}>Delete</button>}</div></div></div>})}</div>}
 
 function Create({add,initial}){
  const{user}=useContext(Account);
@@ -291,10 +294,10 @@ function Create({add,initial}){
    <div className="sum"><span>{stops.length} stops</span><b>${total({stops})}</b></div></aside></div></section>}
 
 function Trips({extra}){
- const{user,mine,toggle}=useContext(Account);const all=[...templates,...extra];
+ const{user,mine,toggle,places:allPlaces}=useContext(Account);const all=[...templates,...extra];
  if(!user)return <section className="wrap page"><Head k="PLAN" t="MY TRIPS."/><div className="card gate"><h3>Sign in to see your trips</h3><p>Each account has its own list of trips and saved routes.</p><a className="btn" href="#/signin">Sign in ↗</a></div></section>;
  const pick=ids=>ids.map(i=>all.find(t=>t.id===i)).filter(Boolean);
- const trips=pick(mine.trips),saved=pick(mine.saved),places=store('places',[]).filter(x=>mine.places.includes(x.id));
+ const trips=pick(mine.trips),saved=pick(mine.saved),places=allPlaces.filter(x=>mine.places.includes(x.id));
  const grid=(list,kind)=>list.length?<div className="trips">{list.map(t=><article key={t.id} className="card trip"><a href={'#/t/'+t.id}><div className="cover" style={photo(t.province)}><em>{days(t.days)}</em><div><small>📍 {t.province}</small><h3>{t.title}</h3></div></div></a>
    <ol className="line">{t.stops.slice(0,3).map((s,i)=><li key={i}><i>{i+1}</i>{s.name}</li>)}</ol>{t.stops.length>3&&<small className="more">+ {t.stops.length-3} more stops</small>}
    <div className="sum"><span>{t.stops.length} stops</span><b>${total(t)}</b></div><div className="acts"><a className="btn" href={'#/t/'+t.id}>Open ↗</a><button className="pill" onClick={()=>toggle(kind,t.id)}>Remove</button></div></article>)}</div>
@@ -342,7 +345,12 @@ function App(){
  // After sign-in, finish what the visitor was trying to do
  const signIn=u=>{setUser(u);const p=pending.current;pending.current=null;
   if(p){write(u.id,m=>({[p.kind]:m[p.kind].includes(p.item)?m[p.kind]:[...m[p.kind],p.item]}));location.hash=p.back}else go('/trips')};
- const account={user,mine,toggle,addPhotos,removePhoto};
+ const[places,setPlaces]=useStored('places',[]);
+ const savePlaces=list=>{if(!fits('places',list))return false;setPlaces(list);return true};
+ // Only the account that added a place can delete it
+ const removePlace=id=>{const x=places.find(y=>y.id===id);if(!user||x?.owner!==user.id)return;savePlaces(places.filter(y=>y.id!==id));
+  setData(d=>Object.fromEntries(Object.entries(d).map(([k,m])=>[k,{...m,places:(m.places||[]).filter(y=>y!==id)}])))};
+ const account={user,mine,toggle,addPhotos,removePhoto,places,savePlaces,removePlace};
  useEffect(()=>{if(hash!=='#/signin'&&!user)pending.current=null},[hash]);
  useEffect(()=>{document.body.dataset.theme=dark?'dark':'light'},[dark]);
  const[path,qs]=hash.slice(2).split('?'),q=new URLSearchParams(qs),[page,id]=path.split('/');
