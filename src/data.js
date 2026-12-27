@@ -43,7 +43,7 @@ s('2:00 PM','Angkor National Museum','Attraction','Charles de Gaulle Road',12,13
 {id:'weekend',title:'Phnom Penh Weekend Escape',province:'Phnom Penh',days:2,by:'Rithy Nou',uses:2,likes:4,cat:'City',stops:[
 s('8:00 AM','Royal Palace','Attraction','Sothearos Blvd',10,11.5637,104.931,'Cover shoulders and knees.','Royal Palace Phnom Penh'),
 s('5:00 PM','Riverside walk','City','Sisowath Quay',0,11.5725,104.93,'Best near sunset.','Sisowath Quay')]},
-{id:'wander',title:'Kampot and Kep Road Trip',province:'Kampot',days:3,by:'Vuthy Chhay',uses:2,likes:4,cat:'Food',stops:[
+{id:'wander',title:'Kampot and Kep Road Trip',province:'Kampot',days:3,also:['Kep'],by:'Vuthy Chhay',uses:2,likes:4,cat:'Food',stops:[
 s('9:00 AM','Kampot riverfront','Nature','Old town',0,10.61,104.181,'Take it slow.','Kampot river'),
 s('1:00 PM','Kep crab market','Food','Kep',15,10.483,104.293,'Order pepper crab.','Kep crab market')]}];
 templates.push(

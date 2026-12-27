@@ -22,7 +22,8 @@ const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
 // Put photos in public/photos, e.g. public/photos/siem-reap.jpg
 let pics=store('pics',{});
 const photo=n=>({backgroundImage:`linear-gradient(#0000 35%,#06170ecc),url(/photos/${n.toLowerCase().replaceAll(' ','-')}.jpg),${pics[n]?`url("${pics[n].url}"),`:''}linear-gradient(150deg,hsl(${hue(n)} 45% 62%),hsl(${hue(n)+50} 40% 22%))`});
-const count=n=>templates.filter(t=>t.province===n).length;
+const inProvince=(t,n)=>t.province===n||!!t.also?.includes(n);
+const count=n=>templates.filter(t=>inProvince(t,n)).length;
 const Logo=()=><a className="logo" href="#/"><i>T</i>tosder.</a>;
 
 function Header({dark,setDark,path,user,signOut}){
@@ -114,7 +115,7 @@ function Home(){return <>
  <PeopleAndMood/>
  <RouteIdeas/>
  <section className="wrap"><div className="belong"><div><small>✎ YOUR TURN</small><h2>YOUR ROUTE<br/>BELONGS HERE.</h2><p>Turn the trip you already know into a template others can follow, with real stops, costs and small details.</p>
-  <div className="row"><a className="btn dark arrowed" href="#/create">Create a template <b>↗</b></a><a className="btn ghost" href="#/templates">Start with a route</a></div></div><div className="disc" style={photo('Phnom Penh')}/></div></section></>}
+  <div className="row"><a className="btn dark arrowed" href="#/create">Create a template <b>↗</b></a><a className="btn ghost" href="#/templates">Start with a route</a></div></div><div className="pagoda" aria-hidden="true"><i className="sun"/><i className="ring"/><i className="dots"/><img src="/photos/pagoda.png" onError={e=>{if(!e.target.src.endsWith('.svg'))e.target.src='/pagoda.svg'}} alt=""/></div></div></section></>}
 
 function Explore({q}){
  const t=(q.get('q')||'').toLowerCase(),p=q.get('p'),c=q.get('c');
@@ -139,15 +140,15 @@ function Templates({q,extra}){
  const[f,set]=useState({q:'',p:q.get('p')||'',c:'',d:q.get('d')?'Up to '+q.get('d')+' days':'',b:'',sort:'Trending'});
  const up=k=>v=>set(x=>({...x,[k]:v}));
  const max=+f.d.replace(/\D/g,''),cap=+f.b.replace(/\D/g,'');
- const list=all.filter(t=>(t.title+' '+t.province+' '+t.by).toLowerCase().includes(f.q.toLowerCase())&&(!f.p||t.province===f.p)&&(!f.c||t.cat===f.c)&&(!max||t.days<=max)&&(!cap||total(t)<=cap))
+ const list=all.filter(t=>(t.title+' '+t.province+' '+t.by).toLowerCase().includes(f.q.toLowerCase())&&(!f.p||inProvince(t,f.p))&&(!f.c||t.cat===f.c)&&(!max||t.days<=max)&&(!cap||total(t)<=cap))
   .sort((a,b)=>f.sort==='Lowest budget'?total(a)-total(b):f.sort==='Shortest'?a.days-b.days:b.uses-a.uses);
  return <><section className="top"><div className="wrap duo"><div><Crumb here="Templates"/><Head k="COMMUNITY ROUTES" t="TEMPLATES. REAL TRIPS," o="YOUR WAY.">Community-built itineraries with days, budgets and stops. Copy one, customize it and make it yours.</Head>
    <div className="row"><a className="btn dark" href="#/create">+ Create a template</a><a className="btn ghost" href="#/explore">Start with a place ↗</a></div></div>
-   <div className="art-stack" aria-hidden="true"><div style={photo('Siem Reap')}><span>📍 Siem Reap</span></div><div className="round" style={photo('Preah Sihanouk')}/><p><strong>{String(all.length).padStart(2,'0')}</strong> COMMUNITY TEMPLATES</p></div></div></section>
+   <div className="art-stack" aria-hidden="true"><div style={photo(f.p||'Siem Reap')}><span>📍 {f.p||'Siem Reap'}</span></div><div className="round" style={photo(f.p==='Preah Sihanouk'?'Siem Reap':'Preah Sihanouk')}/><p><strong>{String(all.length).padStart(2,'0')}</strong> COMMUNITY TEMPLATES</p></div></div></section>
   <section className="wrap lift"><div className="card filters"><input aria-label="Search templates" placeholder="⌕  Search templates by place, theme, or creator" value={f.q} onChange={e=>up('q')(e.target.value)}/>
    <div className="row"><Dropdown label="Province" all="All provinces" options={names} value={f.p} onChange={up('p')}/><Dropdown label="Category" all="All categories" options={cats} value={f.c} onChange={up('c')}/><Dropdown label="Duration" all="Any duration" options={['Up to 1 days','Up to 2 days','Up to 4 days','Up to 7 days']} value={f.d} onChange={up('d')}/><Dropdown label="Budget" all="Any budget" options={['Under $50','Under $100','Under $300']} value={f.b} onChange={up('b')}/><Dropdown label="Sort" options={['Trending','Lowest budget','Shortest']} value={f.sort} onChange={up('sort')}/></div></div>
   <div className="between"><p><b className="big">{String(list.length).padStart(2,'0')}</b> community itineraries</p><small>Budgets are estimates per person</small></div>
-  {list.length?<div className="bento routes">{list.map(t=><RouteCard key={t.id} t={t}/>)}</div>:<p className="card empty">No routes match these filters.</p>}
+  {list.length?<div className="bento routes">{list.map(t=><RouteCard key={t.id} t={t}/>)}</div>:f.p&&!all.some(t=>inProvince(t,f.p))?<div className="card none"><div className="ph" style={photo(f.p)}/><div><h3>No routes in {f.p} yet</h3><p>{info[f.p][2]}</p><div className="row"><a className="btn" href={'#/create?p='+f.p}>Create the first one ↗</a><button type="button" className="pill" onClick={()=>up('p')('')}>Show all routes</button></div></div></div>:<p className="card empty">No routes match these filters.</p>}
   <Banner to="#/explore" k="THE TEMPLATES ATLAS" a="START WITH" b="A PLACE." note="Pick a destination, then find the route that fits."/></section></>}
 
 function RouteMap({stops,active}){
@@ -247,9 +248,9 @@ function Places({list,remove}){
  return <div className="three places">{list.map(x=>{const added=mine.places.includes(x.id);return <div key={x.id} className="card stop"><Gallery title={x.name} own={images(x)} fallback={photo(x.province)}/>
   <div className="info"><h3>{x.name}</h3><small>{x.province} · {x.cat}</small><p>{x.note}</p><div className="row"><button className={added?'pill':'btn'} onClick={()=>toggle('places',x.id)}>{added?'✓ In My trips (remove)':'+ Add to my trip'}</button>{remove&&<button className="pill" onClick={()=>remove(x.id)}>Delete</button>}</div></div></div>})}</div>}
 
-function Create({add}){
+function Create({add,initial}){
  const{user}=useContext(Account);
- const[title,setTitle]=useState(''),[province,setProvince]=useState(names[0]),[days,setDays]=useState(1),[text,setText]=useState('');
+ const[title,setTitle]=useState(''),[province,setProvince]=useState(names.includes(initial)?initial:names[0]),[days,setDays]=useState(1),[text,setText]=useState('');
  const stops=text.split('\n').filter(l=>l.trim()).map(l=>{const[name,price]=l.split('|');return{name:name.trim(),price:Math.max(0,+price||0),time:'Any time',type:'Stop',place:province,note:''}});
  const submit=e=>{e.preventDefault();if(!stops.length)return;const id='u'+Date.now();add({likes:0,id,title:title.trim()||'My route',province,days,by:user?.name||'Guest traveler',uses:0,stops});go('/t/'+id)};
  return <section className="wrap page"><Head k="PLAN" t="CREATE A TEMPLATE.">Your route preview updates as you type.</Head><div className="builder">
@@ -319,7 +320,7 @@ function App(){
  const[path,qs]=hash.slice(2).split('?'),q=new URLSearchParams(qs),[page,id]=path.split('/');
  const auth=page==='signin';
  return <Account.Provider value={account}>{!auth&&<Header {...{dark,setDark,user}} signOut={()=>{setUser(null);go('/')}} path={page}/>}<main>
-  <div key={hash} className="enter">{loading?<Skeleton/>:page==='explore'?<Explore q={q}/>:page==='templates'?<Templates q={q} extra={extra}/>:page==='t'?<Detail key={id} extra={extra} t={[...templates,...extra].find(t=>t.id===id)}/>:page==='community'?<Community extra={extra}/>:page==='signin'?<SignIn signIn={signIn}/>:page==='create'?<Create add={t=>setExtra([...extra,t])}/>:page==='credits'?<Credits/>:page==='add'?<AddPlace/>:page==='trips'?<Trips extra={extra}/>:<Home/>}</div></main>
+  <div key={hash} className="enter">{loading?<Skeleton/>:page==='explore'?<Explore q={q}/>:page==='templates'?<Templates q={q} extra={extra}/>:page==='t'?<Detail key={id} extra={extra} t={[...templates,...extra].find(t=>t.id===id)}/>:page==='community'?<Community extra={extra}/>:page==='signin'?<SignIn signIn={signIn}/>:page==='create'?<Create initial={q.get('p')} add={t=>setExtra([...extra,t])}/>:page==='credits'?<Credits/>:page==='add'?<AddPlace/>:page==='trips'?<Trips extra={extra}/>:<Home/>}</div></main>
   {!auth&&<Footer dark={dark}/>}
   <button className="up btn" onClick={()=>scrollTo({top:0,behavior:'smooth'})} aria-label="Back to top">↑</button></Account.Provider>}
 createRoot(document.getElementById('root')).render(<App/>);
