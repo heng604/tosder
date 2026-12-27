@@ -31,12 +31,12 @@ function Photos({list,max=6,onChange,onError}){
 const icons={Overview:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',Routes:'M6 19a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM8 17h7a3 3 0 000-6H9a3 3 0 010-6h7',Provinces:'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',Categories:'M3 11V3h8l10 10-8 8zM7.5 7.5h.01',Places:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4',Accounts:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',Publish:'M12 16V4M7 9l5-5 5 5M4 20h16'};
 const Ic=({n})=><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[n]}/></svg>;
 
-function Grid({rows,cols,pic,onAdd,addLabel,onEdit,onDelete}){
+function Grid({rows,cols,pic,icon,onAdd,addLabel,onEdit,onDelete}){
  const[q,setQ]=useState('');
  const shown=rows.filter(r=>cols.map(c=>c[1](r)).join(' ').toLowerCase().includes(q.toLowerCase()));
  return <><div className="adm-bar"><input aria-label="Search" placeholder="Search" value={q} onChange={e=>setQ(e.target.value)}/><small>{shown.length} of {rows.length}</small></div>
   <div className="adm-cards">{onAdd&&<button className="adm-add" onClick={onAdd}><b>+</b>{addLabel}</button>}
-   {shown.map((r,i)=><article key={r.id||r.name||i}>{pic&&<div className="adm-pic" style={pic(r)}/>}<div className="adm-body"><h3>{cols[0][1](r)}</h3><dl>{cols.slice(1).map(c=><div key={c[0]}><dt>{c[0]}</dt><dd>{c[1](r)??'–'}</dd></div>)}</dl></div>
+   {shown.map((r,i)=><article key={r.id||r.name||i}>{pic&&<div className="adm-pic" style={pic(r)}/>}{icon&&<span className="adm-ico" style={{'--h':[...String(cols[0][1](r))].reduce((a,x)=>a+x.charCodeAt(0),0)%360}}>{icon(r)}</span>}<div className="adm-body"><h3>{cols[0][1](r)}</h3><dl>{cols.slice(1).map(c=><div key={c[0]}><dt>{c[0]}</dt><dd>{c[1](r)??'–'}</dd></div>)}</dl></div>
     <div className="adm-acts"><button onClick={()=>onEdit(r)}>Edit</button><button className="danger" onClick={()=>onDelete(r)}>Delete</button></div></article>)}</div>
   {!shown.length&&<p className="adm-empty">{rows.length?'Nothing matches that search.':'Nothing here yet.'}</p>}</>}
 
@@ -131,7 +131,7 @@ export default function Admin({photo,user,extra,setExtra,local,setLocal,data,set
  /* publish */
  const download=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({...c,templates:routes,places},null,1)],{type:'application/json'}));
   const a=Object.assign(document.createElement('a'),{href:url,download:'content.json'});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
- const restore=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ const restore=async f=>{if(!f)return;
   try{const next=JSON.parse(await f.text());if(!isContent(next))throw 0;if(confirm('Replace the current site content with this file?'))save(next,'File imported.')}catch{fail('That file is not a content.json from this dashboard.')}};
 
  const setStop=(i,k)=>v=>set('stops')(draft.stops.map((s,n)=>n===i?{...s,[k]:v}:s));
@@ -179,13 +179,16 @@ export default function Admin({photo,user,extra,setExtra,local,setLocal,data,set
     <div className="adm-panel"><h3>Latest routes</h3>{routes.slice(-4).reverse().map(t=><button className="adm-recent" key={t.id} onClick={()=>{setTab('Routes');editRoute(t)}}><i style={photo(t.province)}/><span><b>{t.title}</b><small>{t.province}, {t.stops.length} stops</small></span></button>)}</div></div></>,
   Routes:<Grid key="r" pic={t=>photo(t.province)} rows={routes} addLabel="Add route" onAdd={()=>editRoute()} onEdit={editRoute} onDelete={deleteRoute} cols={[['Title',t=>t.title],['Province',t=>t.province],['Days',t=>t.days],['Stops',t=>t.stops.length],['Creator',t=>t.by]]}/>,
   Provinces:<Grid key="p" pic={p=>photo(p.name)} rows={c.provinces} addLabel="Add province" onAdd={()=>editProvince()} onEdit={editProvince} onDelete={deleteProvince} cols={[['Name',p=>p.name],['Khmer',p=>p.km],['Region',p=>p.region],['Category',p=>p.cat],['Routes',p=>used(p.name).r]]}/>,
-  Categories:<Grid key="c" rows={c.cats.map(name=>({name}))} addLabel="Add category" onAdd={()=>open({kind:'cat',name:''})} onEdit={r=>open({kind:'cat',old:r.name,name:r.name})} onDelete={deleteCat} cols={[['Name',r=>r.name],['Used by',r=>catUse(r.name)]]}/>,
+  Categories:<Grid key="c" icon={()=><Ic n="Categories"/>} rows={c.cats.map(name=>({name}))} addLabel="Add category" onAdd={()=>open({kind:'cat',name:''})} onEdit={r=>open({kind:'cat',old:r.name,name:r.name})} onDelete={deleteCat} cols={[['Name',r=>r.name],['Used by',r=>catUse(r.name)]]}/>,
   Places:<Grid key="l" pic={p=>p.images?.[0]?{backgroundImage:`url("${p.images[0]}")`}:photo(p.province)} rows={places} addLabel="Add place" onAdd={()=>editPlace()} onEdit={editPlace} onDelete={deletePlace} cols={[['Name',p=>p.name],['Province',p=>p.province],['Category',p=>p.cat],['Added by',p=>p.owner||'Admin']]}/>,
-  Accounts:<><p className="adm-note">Accounts appear here after they save something on this device.</p><Grid key="a" rows={accounts} onEdit={a=>open({kind:'account',...a})} onDelete={deleteAccount} cols={[['Account',a=>a.id],['Trips',a=>a.trips.length],['Saved',a=>a.saved.length],['Places',a=>a.places.length],['Photos',a=>Object.values(a.photos).flat().length]]}/></>,
+  Accounts:<><p className="adm-note">Accounts appear here after they save something on this device.</p><Grid key="a" icon={a=>a.id.replace(/^\w+:/,'')[0].toUpperCase()} rows={accounts} onEdit={a=>open({kind:'account',...a})} onDelete={deleteAccount} cols={[['Account',a=>a.id],['Trips',a=>a.trips.length],['Saved',a=>a.saved.length],['Places',a=>a.places.length],['Photos',a=>Object.values(a.photos).flat().length]]}/></>,
   Publish:<div className="adm-publish">
-   <h3>Show your changes to everyone</h3><p>Changes are saved in this browser only. Download the file, put it in the project’s <code>public</code> folder as <code>content.json</code>, then build and deploy again.</p><button className="btn" onClick={download}>Download content.json</button>
-   <h3>Restore from a file</h3><p>Load a content.json you downloaded earlier.</p><input type="file" accept="application/json,.json" aria-label="Import content.json" onChange={restore}/>
-   <h3>Discard changes</h3><p>Go back to the published content. This does not remove items visitors added in this browser.</p><button className="pill danger" disabled={!hasDraft()} onClick={()=>{if(!confirm('Discard all unpublished content changes?'))return;discardContent();changed();ok('Changes discarded.')}}>Discard changes</button></div>};
+   <article className="adm-step wide"><span className="adm-ico"><Ic n="Publish"/></span><div><h3>Show your changes to everyone</h3><p>Changes are saved in this browser only.</p>
+    <ol><li>Download the file</li><li>Put it in the <code>public</code> folder</li><li>Push and deploy again</li></ol><button className="btn" onClick={download}>Download content.json</button></div></article>
+   <article className="adm-step"><h3>Restore from a file</h3><label className="adm-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();restore(e.dataTransfer.files[0])}}>
+    <Ic n="Publish"/><b>Drop content.json here</b><small>or click to browse</small><input type="file" accept="application/json,.json" onChange={e=>{const f=e.target.files[0];e.target.value='';restore(f)}}/></label></article>
+   <article className="adm-step"><h3>Discard changes</h3><p>Go back to the published content. Items visitors added in this browser stay.</p><span className="adm-state">{hasDraft()?'You have unpublished changes':'No unpublished changes'}</span>
+    <button className="pill danger" disabled={!hasDraft()} onClick={()=>{if(!confirm('Discard all unpublished content changes?'))return;discardContent();changed();ok('Changes discarded.')}}>Discard changes</button></article></div>};
 
  const form=draft&&forms[draft.kind];
  return <div className="adm">
