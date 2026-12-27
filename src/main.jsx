@@ -27,7 +27,11 @@ const photo2=n=>{const own=`url(/photos/${n.toLowerCase().replaceAll(' ','-')}-2
  return{backgroundImage:alt?`${own},url("${alt.url}"),${base}`:`${own},${base}`,backgroundSize:alt?'cover':'auto,auto 190%,auto 190%,auto',backgroundPosition:'center'}};
 const inProvince=(t,n)=>t.province===n||!!t.also?.includes(n);
 const count=n=>templates.filter(t=>inProvince(t,n)).length;
-const Logo=()=><a className="logo" href="#/"><i>T</i>Tos Der Leng</a>;
+// Logo picture: public/photos/logo.jpg. Without it, the "T" shows.
+const logoFiles=['logo.jpg'];
+function Logo(){
+ const[i,setI]=useState(0),file=logoFiles[i];
+ return <a className="logo" href="#/">{file?<img key={file} className="mark-img" src={'/photos/'+file} alt="" onError={()=>setI(n=>n+1)}/>:<i>T</i>}Tos Der Leng</a>}
 
 function Header({dark,setDark,path,user,signOut}){
  return <header className="nav"><Logo/>

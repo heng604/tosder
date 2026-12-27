@@ -20,6 +20,9 @@ async function commonsPhoto(province){
    .find(p=>p.imageinfo?.[0].mime==='image/jpeg'&&!/map|locator|flag|seal|logo|plan|grave|tomb|pol.?pot|ta.?mok|mine|skull/i.test(p.title));
   if(hit)return{url:hit.imageinfo[0].thumburl,file:hit.title.replace(/^File:/,'').replaceAll(' ','_'),place:term}}}
 
+// Hand-picked second photos (the round picture on Templates)
+const picked={Kampot:{file:'2016_Kampot,_Rondo_duriana_(03).jpg',place:'Durian Roundabout'}};
+
 export async function loadPhotos(){
  const titles=[...new Set(Object.values(landmarks).flat())],found={};
  for(let i=0;i<titles.length;i+=40){
@@ -31,4 +34,5 @@ export async function loadPhotos(){
    if(p?.thumbnail&&!/\.svg|map|locator|flag|seal/i.test(p.pageimage))found[t]={url:p.thumbnail.source,file:p.pageimage}}}
  const result=Object.fromEntries(Object.entries(landmarks).flatMap(([province,list])=>{const[t,...rest]=list.filter(x=>found[x]);if(!t)return[];const alt=rest.find(x=>found[x].file!==found[t].file);return[[province,{...found[t],place:t,...(alt&&{alt:{...found[alt],place:alt}})}]]}));
  await Promise.all(Object.keys(landmarks).filter(n=>!result[n]).map(async n=>{try{const x=await commonsPhoto(n);if(x)result[n]=x}catch{}}));
+ for(const[n,x]of Object.entries(picked))if(result[n])result[n].alt={...x,url:'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(x.file)+'?width=600'};
  return result}

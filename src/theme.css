@@ -148,3 +148,6 @@ body:has(.map.full) :is(.nav,.up){display:none}
 .ticket .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-weight:600}
 .ticket .foot .go{background:var(--accent);color:#14251a}
 @media(max-width:800px){.pagoda{height:300px;min-height:300px}}
+/* image logo */
+.logo .mark-img{width:34px;height:34px;object-fit:contain;border-radius:8px}
+.logo .full-img{height:36px;max-width:180px;object-fit:contain}
