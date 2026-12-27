@@ -23,14 +23,28 @@ function Header({dark,setDark,path,user,setUser}){
   {user?<button className="btn" title="Sign out" onClick={()=>setUser(null)}>{user.split(' ')[0]} · Sign out</button>:<><a href="#/signin">Sign in</a><a className="btn" href="#/signin">Join TosDer ↗</a></>}</div>
  </header>}
 
+const Icon=({d})=><svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={d}/></svg>;
+function Dropdown({options,value,onChange,all,name,label}){
+ const[open,setOpen]=useState(false),[own,setOwn]=useState(all?'':options[0]),box=useRef();
+ const v=value??own,items=all?[['',all],...options.map(o=>[o,o])]:options.map(o=>[o,o]);
+ useEffect(()=>{if(!open)return;const f=e=>{if(!box.current.contains(e.target))setOpen(false)};addEventListener('pointerdown',f);box.current.querySelector('[aria-selected=true]')?.focus();return()=>removeEventListener('pointerdown',f)},[open]);
+ const close=()=>{setOpen(false);box.current.firstChild.focus()};
+ const keys=e=>{if(e.key==='Escape')return close();if(e.key==='Tab')return setOpen(false);if(!['ArrowDown','ArrowUp'].includes(e.key))return;e.preventDefault();if(!open)return setOpen(true);
+  const l=[...box.current.querySelectorAll('[role=option]')];l[(l.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:l.length-1))%l.length].focus()};
+ return <div className={'drop'+(open?' open':'')} ref={box} onKeyDown={keys}>
+  <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={label} onClick={()=>setOpen(!open)}><span>{v||all}</span><Icon d="M6 9l6 6 6-6"/></button>
+  {name&&<input type="hidden" name={name} value={v}/>}
+  {open&&<ul role="listbox">{items.map(([k,t])=><li key={t}><button type="button" role="option" aria-selected={k===v} onClick={()=>{setOwn(k);onChange?.(k);close()}}>{t}{k===v&&<Icon d="M5 12l5 5 9-10"/>}</button></li>)}</ul>}</div>}
+const names=provinces.map(p=>p.name);
+
 function Search({init={}}){
  const[f,set]=useState({q:'',p:'',c:'',...init});
  const up=k=>e=>set({...f,[k]:e.target.value});
  return <form className="card search" onSubmit={e=>{e.preventDefault();go('/explore?'+new URLSearchParams(f))}}>
   <h3>Where to next?</h3><div className="row">
   <input placeholder="Search a destination or province" value={f.q} onChange={up('q')}/>
-  <select value={f.p} onChange={up('p')}><option value="">All provinces</option>{provinces.map(p=><option key={p.name}>{p.name}</option>)}</select>
-  <select value={f.c} onChange={up('c')}><option value="">All categories</option>{cats.map(c=><option key={c}>{c}</option>)}</select>
+  <Dropdown label="Province" all="All provinces" options={names} value={f.p} onChange={p=>set({...f,p})}/>
+  <Dropdown label="Category" all="All categories" options={cats} value={f.c} onChange={c=>set({...f,c})}/>
   <button className="btn">Search →</button></div></form>}
 
 // Moves crowded labels apart [x, y]
@@ -40,9 +54,11 @@ function Atlas(){
  const pos=at&&{left:(at.x+5)/610*100+'%',top:(at.y+5)/(map.h+10)*100+'%'};
  return <div className="atlas"><div className="stage"><svg viewBox={`-5 -5 610 ${map.h+10}`}>
   {map.p.map(m=>{const n=mapNames[m.n]||m.n;return <g key={m.n} onClick={()=>set(n)} className={sel===n?'on':''} tabIndex="0" onKeyDown={e=>e.key==='Enter'&&set(n)}><path d={m.d}/><text x={m.x+(nudge[n]?.[0]||0)} y={m.y+(nudge[n]?.[1]||0)}>{n}</text></g>})}</svg>
-  {p&&<div className={'card pop'+(at.x>330?' flip':'')+(at.y>map.h/2?' low':'')} style={pos}><button className="x" aria-label="Close" onClick={()=>set(null)}>×</button><div className="ph" style={photo(p.name)}/>
-   <h3>{p.name}</h3><p>{p.cat} · {count(p.name)} templates · {store('places',[]).filter(x=>x.province===p.name).length} places</p>
-   <a className="btn" href={'#/explore?p='+p.name}>Explore ↗</a> <a href={'#/templates?p='+p.name}>Browse</a></div>}</div>
+  {p&&<div className={'card pop'+(at.x>330?' flip':'')+(at.y>map.h/2?' low':'')} style={pos}><button className="x" aria-label="Close" onClick={()=>set(null)}><Icon d="M7 7l10 10M17 7L7 17"/></button>
+   <div className="ph" style={photo(p.name)}><em>{p.cat}</em></div>
+   <h3><Icon d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4"/>{p.name}</h3>
+   <dl><div><dt>Templates</dt><dd>{count(p.name)}</dd></div><div><dt>Places</dt><dd>{store('places',[]).filter(x=>x.province===p.name).length}</dd></div></dl>
+   <div className="acts"><a className="btn" href={'#/explore?p='+p.name}>Explore ↗</a><a className="btn ghost" href={'#/templates?p='+p.name}>Browse</a></div></div>}</div>
   <small>Click a province on the map to see its details.</small>
   </div>}
 
@@ -122,13 +138,13 @@ function AddPlace(){
  const[places,set]=useStored('places',[]);
  return <section className="wrap page"><Head k="PLAN" t="ADD A PLACE."/>
   <form className="card login" onSubmit={e=>{e.preventDefault();set([...places,{...Object.fromEntries(new FormData(e.target)),id:Date.now()}]);e.target.reset()}}>
-   <input name="name" required placeholder="Place name"/><select name="province">{provinces.map(p=><option key={p.name}>{p.name}</option>)}</select><select name="cat">{cats.map(c=><option key={c}>{c}</option>)}</select>
+   <input name="name" required placeholder="Place name"/><Dropdown label="Province" name="province" options={names}/><Dropdown label="Category" name="cat" options={cats}/>
    <input name="image" type="url" placeholder="Photo link (optional)"/><textarea name="note" rows="3" placeholder="Description"/><button className="btn dark">Add place</button></form>
   <Places list={places} remove={id=>set(places.filter(x=>x.id!==id))}/></section>}
 const Places=({list,remove})=><div className="three places">{list.map(x=><div key={x.id} className="card">{x.image&&<img src={x.image} alt={x.name}/>}<h3>{x.name}</h3><small>{x.province} · {x.cat}</small><p>{x.note}</p>{remove&&<button className="pill" onClick={()=>remove(x.id)}>Delete</button>}</div>)}</div>;
 
 function Create({add}){return <section className="wrap page"><Head k="PLAN" t="CREATE A TEMPLATE."/><form className="card login" onSubmit={e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),id='u'+Date.now();add({id,title:f.title,province:f.province,days:+f.days,by:'You',uses:0,stops:f.stops.split('\n').filter(Boolean).map(n=>({name:n,time:'Any time',type:'Stop',place:f.province,price:0,note:''}))});go('/t/'+id)}}>
- <input name="title" required placeholder="Route title"/><select name="province">{provinces.map(p=><option key={p.name}>{p.name}</option>)}</select><input name="days" type="number" min="1" defaultValue="1"/><textarea name="stops" required rows="5" placeholder="One stop per line"/><button className="btn dark">Publish</button></form></section>}
+ <input name="title" required placeholder="Route title"/><Dropdown label="Province" name="province" options={names}/><input name="days" type="number" min="1" defaultValue="1"/><textarea name="stops" required rows="5" placeholder="One stop per line"/><button className="btn dark">Publish</button></form></section>}
 
 function Trips({trips,saved,extra}){const all=[...templates,...extra];return <section className="wrap page"><Head k="PLAN" t="MY TRIPS."/>{[['In my trips',trips],['Saved',saved]].map(([l,ids])=><div key={l}><h3>{l}</h3>{ids.length?ids.map(i=>{const t=all.find(x=>x.id===i);return t&&<p key={i}><a href={'#/t/'+i}>{t.title} ↗</a></p>}):<p>Nothing yet. <a href="#/templates">Browse templates</a></p>}</div>)}</section>}
 
