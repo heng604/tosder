@@ -318,8 +318,10 @@ function Footer({dark}){return <footer>
    {Object.entries(cols).map(([h,l])=><nav key={h}><b>{h.toUpperCase()}</b>{l.map(([t,to])=><a key={to} href={'#/'+to}>{t}</a>)}</nav>)}</div>
   <div className="end"><small>Engagement and creator stats are demonstration data.</small><a className="pill" href="#/create">Add your route ↗</a></div></div></footer>}
 
+// Provinces that use our own file in public/photos, so no Wikimedia credit applies
+const ownPhotos=['Kampot'];
 function Credits(){return <section className="wrap page"><Head k="TOS DER LENG" t="PHOTO CREDITS.">Photos come from Wikipedia and Wikimedia Commons. Open each file for its author and license.</Head>
- <div className="card board">{Object.entries(pics).flatMap(([n,x])=>x.alt?[[n,x],[n,x.alt]]:[[n,x]]).map(([n,x])=><a key={n+x.file} target="_blank" rel="noreferrer" href={'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(x.file)}><div className="thumb" style={photo(n)}/><div className="name">{n}<small>{x.place} · {x.file.replaceAll('_',' ')}</small></div>↗</a>)}</div></section>}
+ <div className="card board">{Object.entries(pics).flatMap(([n,x])=>[...(ownPhotos.includes(n)?[]:[[n,x]]),...(x.alt?[[n,x.alt]]:[])]).map(([n,x])=><a key={n+x.file} target="_blank" rel="noreferrer" href={'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(x.file)}><div className="thumb" style={{backgroundImage:`url("${x.url}")`}}/><div className="name">{n}<small>{x.place} · {x.file.replaceAll('_',' ')}</small></div>↗</a>)}</div></section>}
 
 function App(){
  const[,setPics]=useState(0);
