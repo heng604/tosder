@@ -38,7 +38,10 @@ function Table({rows,cols,onAdd,addLabel,onEdit,onDelete}){
 
 export default function Admin({user,extra,setExtra,local,setLocal,data,setData,changed}){
  const[tab,setTab]=useState('Overview'),[draft,setDraft]=useState(null),[msg,setMsg]=useState(null);
- if(!isAdmin(user))return <section className="wrap page"><div className="card gate"><h3>{user?'This account is not an admin':'Sign in as an admin'}</h3><p>Only the site owner can open this page. Sign out, then sign in with the owner’s Google account.</p><a className="btn" href="#/signin">Sign in</a></div></section>;
+ if(!isAdmin(user))return <section className="wrap page"><div className="card gate"><h3>{user?'This account is not an admin':'Sign in as an admin'}</h3><p>Only the site owner can open this page.</p>
+  <p><b>Signed in as:</b> {user?user.email||(user.id.startsWith('demo:')?user.id.slice(5)+' (demo sign-in)':user.name+' (no email saved, sign out and in again)'):'nobody'}<br/>
+  <b>Mode:</b> {import.meta.env.DEV?'development':'live build (Google sign-in required)'}<br/>
+  <b>Google sign-in:</b> {import.meta.env.VITE_GOOGLE_CLIENT_ID?'set up':'not set up (no VITE_GOOGLE_CLIENT_ID)'}</p><a className="btn" href="#/signin">Sign in</a></div></section>;
 
  const c=getContent();
  const routes=merge(c.templates,extra),places=merge(c.places,local);
