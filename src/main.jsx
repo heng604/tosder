@@ -65,7 +65,7 @@ function Search({init={}}){
   <button className="btn">Search →</button></div></form>}
 
 // Moves crowded labels apart [x, y]
-const nudge={'Kampong Speu':[-9,-2],'Phnom Penh':[-9,-7],'Kandal':[14,13],'Kep':[6,13],'Preah Sihanouk':[-8,0]};
+const nudge={'Kep':[9,8]};
 function Atlas(){
  const{places}=useContext(Account);const[sel,set]=useState(null);const p=provinces.find(x=>x.name===sel),at=map.p.find(m=>(mapNames[m.n]||m.n)===sel);
  const pos=at&&{left:(at.x+5)/610*100+'%',top:(at.y+5)/(map.h+10)*100+'%'};
@@ -323,7 +323,7 @@ function Footer({dark}){return <footer>
 
 // Provinces that use our own file in public/photos, so no Wikimedia credit applies
 const ownPhotos=['Kampot'];
-function Credits(){return <section className="wrap page"><Head k="TOS DER LENG" t="PHOTO CREDITS.">Photos come from Wikipedia and Wikimedia Commons. Open each file for its author and license.</Head>
+function Credits(){return <section className="wrap page"><Head k="TOS DER LENG" t="PHOTO CREDITS.">Photos come from Wikipedia and Wikimedia Commons. Open each file for its author and license. Province outlines: geoBoundaries, from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> (ODbL).</Head>
  <div className="card board">{Object.entries(pics).flatMap(([n,x])=>[...(ownPhotos.includes(n)?[]:[[n,x]]),...(x.alt?[[n,x.alt]]:[])]).map(([n,x])=><a key={n+x.file} target="_blank" rel="noreferrer" href={'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(x.file)}><div className="thumb" style={{backgroundImage:`url("${x.url}")`}}/><div className="name">{n}<small>{x.place} · {x.file.replaceAll('_',' ')}</small></div>↗</a>)}</div></section>}
 
 function App(){
