@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {getContent,saveContent,discardContent,hasDraft,isContent} from './content';
+import {cover as covers,getContent,saveContent,discardContent,hasDraft,isContent} from './content';
 import {FileButton,shrink} from './gallery';
 import './admin.css';
 
@@ -9,6 +9,10 @@ const ADMIN='seangheng2006@gmail.com';
 export const isAdmin=u=>{if(!u)return false;
  const email=u.id.startsWith('google:')?u.email:import.meta.env.DEV&&u.id.startsWith('demo:')?u.id.slice(5):'';
  return email?.toLowerCase()===ADMIN};
+// Shows the whole photo: the first source that loads
+function Banner({srcs}){const list=srcs.filter(Boolean),[i,setI]=useState(0);
+ return list[i]?<img className="adm-shot" src={list[i]} alt="Angkor Wat, Siem Reap" onError={()=>setI(n=>n+1)}/>:null}
+
 const tabs=['Overview','Routes','Provinces','Categories','Places','Accounts','Publish'];
 const newId=p=>p+Date.now().toString(36);
 const merge=(a,b)=>[...a,...b.filter(x=>!a.some(y=>y.id===x.id))];
@@ -40,7 +44,7 @@ function Grid({rows,cols,pic,icon,onAdd,addLabel,onEdit,onDelete}){
     <div className="adm-acts"><button onClick={()=>onEdit(r)}>Edit</button><button className="danger" onClick={()=>onDelete(r)}>Delete</button></div></article>)}</div>
   {!shown.length&&<p className="adm-empty">{rows.length?'Nothing matches that search.':'Nothing here yet.'}</p>}</>}
 
-export default function Admin({photo,user,extra,setExtra,local,setLocal,data,setData,changed}){
+export default function Admin({heroWiki,photo,user,extra,setExtra,local,setLocal,data,setData,changed}){
  const[tab,setTab]=useState('Overview'),[draft,setDraft]=useState(null),[msg,setMsg]=useState(null);
  if(!isAdmin(user))return <section className="wrap page"><div className="card gate"><h3>{user?'This account is not an admin':'Sign in as an admin'}</h3><p>Only the site owner can open this page.</p>
   <p><b>Signed in as:</b> {user?user.email||(user.id.startsWith('demo:')?user.id.slice(5)+' (demo sign-in)':user.name+' (no email saved, sign out and in again)'):'nobody'}<br/>
@@ -170,10 +174,11 @@ export default function Admin({photo,user,extra,setExtra,local,setLocal,data,set
 
  const first=(user.name||'Admin').trim().split(' ').pop(),hour=new Date().getHours();
  const Face=()=>user.picture?<img className="adm-face" src={user.picture} alt="" referrerPolicy="no-referrer"/>:<i className="adm-face">{first[0].toUpperCase()}</i>;
+ const heroCover=covers['Siem Reap'];
  const pages={
   Overview:<>
-   <div className="adm-hero" style={photo('Siem Reap')}><div><span className="km">សួស្តី</span><h1>Good {hour<12?'morning':hour<18?'afternoon':'evening'}, {first}</h1><p>You manage {routes.length} routes across {c.provinces.length} provinces.</p>
-    <div className="row"><button className="btn" onClick={()=>editRoute()}>New route</button><button className="btn" onClick={()=>editPlace()}>New place</button></div></div></div>
+   <div className="adm-hero"><div><span className="km">សួស្តី</span><h1>Good {hour<12?'morning':hour<18?'afternoon':'evening'}, {first}</h1><p>You manage {routes.length} routes across {c.provinces.length} provinces.</p>
+    <div className="row"><button className="btn" onClick={()=>editRoute()}>New route</button><button className="btn" onClick={()=>editPlace()}>New place</button></div></div><Banner srcs={[heroCover,'/photos/siem-reap.jpg',heroWiki]}/></div>
    <div className="adm-stats">{[['Routes',routes.length],['Provinces',c.provinces.length],['Categories',c.cats.length],['Places',places.length],['Accounts',accounts.length]].map(([k,v])=><button key={k} onClick={()=>setTab(k)}><Ic n={k}/><strong>{v}</strong><span>{k}</span></button>)}</div>
    <div className="adm-two"><div className="adm-panel"><h3>Routes by province</h3>{c.provinces.map(p=>[p.name,used(p.name).r]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=><div className="adm-meter" key={n}><span>{n}</span><i><em style={{width:v/routes.length*100+'%'}}/></i><b>{v}</b></div>)}</div>
     <div className="adm-panel"><h3>Latest routes</h3>{routes.slice(-4).reverse().map(t=><button className="adm-recent" key={t.id} onClick={()=>{setTab('Routes');editRoute(t)}}><i style={photo(t.province)}/><span><b>{t.title}</b><small>{t.province}, {t.stops.length} stops</small></span></button>)}</div></div></>,

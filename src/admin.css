@@ -11,8 +11,10 @@ body:has(.adm) .nav,body:has(.adm) .up{display:none}
 .adm>section{display:flex;flex-direction:column;min-height:0}
 .adm>section>header{display:flex;justify-content:space-between;align-items:baseline;padding:8px 8px 14px}.adm h2{font-size:28px;margin:0}
 .adm main{overflow:auto;padding:0 8px 24px;flex:1}
-.adm-hero{border-radius:24px;background-size:cover;background-position:center;color:#fff;overflow:hidden}
-.adm-hero>div{padding:30px;background:linear-gradient(90deg,#07170ef0,#07170e33)}.adm-hero h1{font-size:34px;margin:4px 0}.adm-hero p{margin:0 0 16px}.adm-hero .km{color:var(--lime);font-size:18px}.adm-hero .btn+.btn{background:#fff}
+.adm-hero{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:14px;border-radius:24px;background:#10271a;color:#fff}
+.adm-hero>div{flex:1 1 280px;padding:16px}
+.adm-shot{flex:0 1 auto;display:block;width:auto;height:auto;max-width:100%;max-height:270px;margin-left:auto;border-radius:16px}
+.adm-hero h1{font-size:34px;margin:4px 0}.adm-hero p{margin:0 0 16px}.adm-hero .km{color:var(--lime);font-size:18px}.adm-hero .btn+.btn{background:#fff}
 .adm-bar{display:flex;gap:12px;align-items:center;margin-bottom:14px}.adm-bar input{flex:1;max-width:360px;background:var(--panel)}
 .adm-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .adm-cards article{display:flex;flex-direction:column;background:var(--panel);border-radius:22px;overflow:hidden;box-shadow:0 18px 34px -26px #000a}
