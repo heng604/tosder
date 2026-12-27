@@ -53,3 +53,37 @@ body{overflow-x:clip}
 @media(max-width:1000px){.detail{grid-template-columns:1fr 1fr}.detail .side{grid-column:1/-1}.board2{grid-template-columns:1fr}}
 @media(max-width:800px){.duo,.auth,.detail{grid-template-columns:1fr}.sticky{position:static}.belong{flex-direction:column;align-items:flex-start;padding:24px}.disc{width:170px;height:170px;align-self:center}.auth .art{min-height:0}.hero{background-size:cover,auto 30%,auto,auto}.art-stack{height:240px}}
 .rail li.on{background:none;border:0}
+
+/* landing screen: painted background behind hero and search, as in the reference */
+.landing{margin:-74px 0 50px;padding:100px 0 34px;min-height:max(100vh,680px);display:flex;flex-direction:column;justify-content:center;gap:26px;background:#f7f8ee url(/photos/hero-light.jpg) center bottom/cover no-repeat}
+[data-theme=dark] .landing{background:#0e2116 url(/photos/hero-dark.jpg) center bottom/cover no-repeat}
+.landing .hero,[data-theme=dark] .landing .hero{background:none;margin:0 auto;padding:0;width:92%;max-width:1100px;grid-template-columns:1fr 1.15fr}
+.landing .overlap{margin:0 auto;width:92%;max-width:1040px}
+.nav{max-width:1100px}
+.landing h1{font-size:clamp(44px,5.4vw,72px);line-height:.95}
+.landing .search{background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(14px)}
+.atlas{width:100%;max-width:520px;justify-self:center}
+.atlas text{font-size:8.5px;stroke-width:2px}.atlas g:hover text,.atlas g.on text{font-size:10.5px}
+/* keep icons inside the map popup at icon size */
+.atlas svg.ic{width:16px;height:16px;flex:none}.pop h3{justify-content:flex-start}
+@media(max-width:800px){.landing{padding-top:170px;margin-top:-140px}.landing .hero,[data-theme] .landing .hero{grid-template-columns:1fr}.atlas{max-width:100%}.atlas text{font-size:12px}}
+
+/* home: real trips, people and mood, route ideas */
+/* sections stay fully visible while scrolling */
+.wrap:not(.page):not(.overlap){animation:none}
+.home h2{font-size:clamp(32px,4.6vw,54px);max-width:720px}
+.soft{background:var(--line);padding:50px 0;margin-bottom:0}.soft .wrap{margin-bottom:0}.soft+.band{margin-top:0}
+.showcase{display:grid;grid-template-columns:2.2fr 1fr;gap:14px;align-items:stretch}.showcase>*{min-width:0}
+.feature{display:grid;grid-template-columns:1.15fr 1fr;padding:0;overflow:hidden;border-radius:24px}.feature .pic{min-height:360px;background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:14px;color:#fff;font-weight:600}.feature .body{padding:22px;display:flex;flex-direction:column;gap:8px}.feature h3{font-size:30px}.feature .body>.row{margin-top:auto}
+.showcase .side{grid-auto-rows:1fr}.showcase .mini{padding:12px}.showcase .mini .row{flex-wrap:nowrap;flex:1;min-width:0}.showcase .mini .thumb{width:70px;height:70px}
+.save{border:0;background:none;color:inherit;font-size:20px;cursor:pointer;flex:none}
+.go{width:34px;height:34px;flex:none;border-radius:50%;background:var(--forest);color:#fff;display:inline-grid;place-items:center}
+.people-mood{display:grid;grid-template-columns:1fr 1.25fr .75fr;gap:16px;align-items:stretch}.people-mood>*{min-width:0}
+.went{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:10px;background:var(--lime);color:#14251a;border-radius:24px;padding:24px}.went::after{content:"";position:absolute;right:-40px;top:-40px;width:130px;height:130px;border-radius:50%;border:18px solid #ffffff55}.went h3{font-size:32px}.went .between{width:100%;margin-top:auto}.went strong{display:block;font-size:30px}.went .between span{font:600 10px Inter}
+.moods{padding:24px;border-radius:24px}.moods h3{font-size:22px}.moods .pill{padding:11px 16px;font-size:14px}
+.polaroid2{position:relative;display:block;background:#fff;color:#14251a;padding:10px 10px 18px;border-radius:8px;rotate:3deg;box-shadow:0 18px 36px #0004;transition:rotate .3s}.polaroid2:hover{rotate:0deg}.polaroid2::before{content:"";position:absolute;top:-10px;left:35%;width:30%;height:20px;background:#cbb8f6cc}.polaroid2 div{height:220px;background-size:cover;background-position:center}.polaroid2 h3{margin:12px 2px 2px}
+.ideas{gap:16px}.idea2{display:block;color:#14251a;border-radius:24px;padding:22px;transition:translate .3s}.idea2:hover{translate:0 -6px}.idea2 .kicker{font-weight:600;letter-spacing:.12em}.idea2 .num{font:700 11px Inter;margin:24px 0 0}.idea2 .num strong{font-size:76px;margin:0 6px}.idea2 h3{font-size:22px}
+@media(max-width:900px){.showcase,.people-mood,.feature{grid-template-columns:1fr}.feature .pic{min-height:220px}.polaroid2{width:85%;justify-self:center}}
+/* six tiles: one large, two beside it, three underneath */
+@media(min-width:801px){.bento:not(.flat):has(>:nth-child(6):last-child){grid-template-columns:repeat(12,1fr)}.bento:not(.flat):has(>:nth-child(6):last-child)>:first-child{grid-area:span 2/span 6}.bento:not(.flat):has(>:nth-child(6):last-child)>:nth-child(-n+3):not(:first-child){grid-column:span 3}.bento:not(.flat):has(>:nth-child(6):last-child)>:nth-child(n+4){grid-column:span 2}}
+.tile>small{padding-right:36px;line-height:1.35}

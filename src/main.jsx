@@ -78,18 +78,41 @@ const Crumb=({here})=><p className="crumb"><a href="#/">Home</a> / {here}</p>;
 const Banner=({k,a,b,note,to})=><a className="banner" href={to}><small>{k}</small><h2>{a}<br/>{b}</h2><p>{note}</p><b>→</b></a>;
 const Avatar=({name,size=28})=><i className="avatar" style={{width:size,height:size,background:`hsl(${hue(name)} 45% 38%)`,fontSize:size*.38}}>{name.split(' ').map(x=>x[0]).join('').slice(0,2)}</i>;
 
+function TripsShowcase(){
+ const{mine,toggle}=useContext(Account);
+ const[main,...rest]=templates.filter(t=>['temples','food','angkor','wander'].includes(t.id)).sort((a,b)=>b.uses-a.uses);
+ const Mark=({t})=><button type="button" className="save" aria-pressed={mine.saved.includes(t.id)} aria-label={(mine.saved.includes(t.id)?'Remove from saved: ':'Save: ')+t.title} onClick={()=>toggle('saved',t.id)}>{mine.saved.includes(t.id)?'★':'☆'}</button>;
+ return <section className="soft"><div className="wrap home"><div className="between end-align"><Head k="FROM OUR COMMUNITY" t="REAL TRIPS, REAL PEOPLE.">Routes with a creator, stops and a budget. Copy one and make it yours.</Head><a className="more-link" href="#/templates">Browse all templates <b>↗</b></a></div>
+  <div className="showcase"><article className="card feature"><a className="pic" href={'#/t/'+main.id} style={photo(main.province)} aria-label={main.title}><span>📍 {main.province}</span></a>
+    <div className="body"><div className="between"><small>FEATURED COMMUNITY ROUTE</small><Mark t={main}/></div><small>{days(main.days)} · ${total(main)}</small><h3><a href={'#/t/'+main.id}>{main.title}</a></h3><p>{main.blurb}</p>
+     <div className="row"><Avatar name={main.by} size={36}/><span><small>CREATED BY</small><br/><b>{main.by}</b></span><small className="end-align-right">♡ {main.likes} · {main.uses} uses</small><a className="go" href={'#/t/'+main.id} aria-label={'Open '+main.title}>→</a></div></div></article>
+   <div className="side">{rest.map(t=><div key={t.id} className="card mini"><a className="row grow" href={'#/t/'+t.id}><div className="thumb" style={photo(t.province)}/><span><small>{t.province}</small><b>{t.title}</b><small>{days(t.days)} · ${total(t)}</small></span></a><Mark t={t}/></div>)}
+    <a className="card between" href="#/templates"><b>Browse every community route</b><span className="go">→</span></a></div></div></div></section>}
+
+const moodIcons={Temples:'🛕',Beaches:'🏖️',Mountains:'⛰️',Nature:'🌿',Culture:'🎭',Food:'🍜',City:'🏙️',Adventure:'🧭'};
+function PeopleAndMood(){return <section className="wrap home"><div className="between end-align"><Head k="DISCOVER BY STYLE" t="PLAN BY PEOPLE AND MOOD."/><a className="more-link" href="#/explore">Find more ideas <b>↗</b></a></div>
+ <div className="people-mood"><a className="went" href="#/community"><span className="tag">◎ COMMUNITY FIRST</span><h3>GO WHERE THE COMMUNITY WENT.</h3><p>No ads, no algorithm. These are the routes travelers copied most.</p><div className="between"><span><strong>{String(templates.length).padStart(2,'0')}</strong>PUBLISHED ROUTES</span><b className="go">→</b></div></a>
+  <div className="card moods"><h3>Choose a mood</h3><p>Pick a category and see the provinces that match it.</p><div className="row">{cats.map(c=><a key={c} className="pill" href={'#/explore?c='+c}><span aria-hidden="true">{moodIcons[c]}</span> {c}</a>)}</div></div>
+  <a className="polaroid2" href="#/explore?p=Kampot"><div style={photo('Kampot')}/><h3>Take the long way.</h3><small>Cambodia, beyond the temples.</small></a></div></section>}
+
+function RouteIdeas(){return <section className="wrap home"><Head k="MATCH YOUR TIME" t="ROUTE IDEAS FOR YOU.">Pick the time you have. Each idea opens the routes that fit.</Head><div className="three ideas">
+ {[[2,'Temples before lunch.','A dawn at Angkor, a market stop and time to rest in the heat.','A QUICK ESCAPE','#c6f95a'],[4,'Two provinces, one pace.','Enough time for temples, food and a slower second stop.','A LONG WEEKEND','#cbb8f6'],[7,'Room to wander.','River towns, the coast and days without a fixed plan.','A FULL WEEK','#ff7d68']].map(([d,t,p,k,c])=><a key={d} className="idea2" style={{background:c}} href={'#/templates?d='+d}><div className="between"><small className="kicker">{k}</small><b className="go">→</b></div><p className="num">UP TO <strong>0{d}</strong> DAYS</p><h3>{t}</h3><p>{p}</p></a>)}</div></section>}
+
 function Home(){return <>
- <section className="hero"><div><small className="eyebrow">◎ DISCOVER CAMBODIA <span className="km">— រីករាយក្នុងការធ្វើដំណើរកំសាន្ត</span></small>
+ <div className="landing"><section className="hero"><div><small className="eyebrow">◎ DISCOVER CAMBODIA <span className="km">— រីករាយក្នុងការធ្វើដំណើរកំសាន្ត</span></small>
   <h1>CAMBODIA<br/>IS MADE<br/>TO BE<br/><span>EXPLORED.</span></h1>
   <p>Find places, follow community travel plans, and create your own route across Cambodia.</p>
   <div className="row"><a className="btn arrowed" href="#/explore">Start exploring <b>↗</b></a><a className="btn ghost" href="#/create">+ Create a template</a></div>
   <div className="row people">{['Dara Lim','Chenda Meas','Sovann Prak','Rithy Nou'].map(x=><Avatar key={x} name={x} size={30}/>)}<span><b>14 travelers exploring with TosDer</b><br/>Real places, real routes, shared by the community.</span></div></div>
   <Atlas/></section>
- <div className="wrap overlap"><Search/></div>
+ <div className="wrap overlap"><Search/></div></div>
  <section className="wrap"><div className="between end-align"><Head k="EXPLORE DESTINATIONS" t="START YOUR JOURNEY.">From temple dawns to island afternoons. Start with one place, then find the routes travelers built around it.</Head><a className="more-link" href="#/explore">View all destinations <b>↗</b></a></div><Tiles list={provinces.slice(0,6)}/></section>
+ <TripsShowcase/>
  <section className="band"><div className="wrap"><div className="between end-align"><Head k="HOW TOSDER WORKS" t="TRAVEL YOUR" o="WAY.">A route is a starting point, not a rule book. Copy one, bend it around your own days, then leave a better version for the next traveler.</Head><a className="btn arrowed" href="#/templates">Browse routes <b>↗</b></a></div>
   <div className="three steps">{[['◎','Explore','Start with a place or a feeling. Browse destinations and see the routes travelers took.'],['☷','Customize','Copy a route into My Trips, then add your own places and photos.'],['⌯','Share','Publish your own version with costs and practical notes for the next traveler.']].map(([ic,t,p],i)=><div key={t} className="step-card"><i>{ic}</i><span>0{i+1}</span><h3>{t}</h3><p>{p}</p></div>)}</div>
   <small className="fine">Engagement counts are demonstration data.</small></div></section>
+ <PeopleAndMood/>
+ <RouteIdeas/>
  <section className="wrap"><div className="belong"><div><small>✎ YOUR TURN</small><h2>YOUR ROUTE<br/>BELONGS HERE.</h2><p>Turn the trip you already know into a template others can follow, with real stops, costs and small details.</p>
   <div className="row"><a className="btn dark arrowed" href="#/create">Create a template <b>↗</b></a><a className="btn ghost" href="#/templates">Start with a route</a></div></div><div className="disc" style={photo('Phnom Penh')}/></div></section></>}
 
